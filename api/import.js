@@ -1,0 +1,24 @@
+import { setJson, isAuthorized } from './_redis.js';
+
+export default async function handler(req, res) {
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const payload = req.body || {};
+    if (payload.days && typeof payload.days === 'object') {
+      await setJson('aris_days', payload.days);
+    }
+    if (Array.isArray(payload.events)) {
+      await setJson('aris_events', payload.events);
+    }
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+}
