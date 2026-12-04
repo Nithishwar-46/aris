@@ -1,6 +1,6 @@
-import { getJson, setJson, isAuthorized } from './_redis.js';
+const { getJson, setJson, isAuthorized } = require('./_redis');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (!isAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -27,4 +27,4 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
-}
+};

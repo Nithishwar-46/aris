@@ -24,7 +24,7 @@ async function redisCommand(commandArgs) {
   return data.result;
 }
 
-export async function getJson(key, fallback) {
+async function getJson(key, fallback) {
   const raw = await redisCommand(['GET', key]);
   if (!raw) return fallback;
   try {
@@ -34,14 +34,16 @@ export async function getJson(key, fallback) {
   }
 }
 
-export async function setJson(key, value) {
+async function setJson(key, value) {
   await redisCommand(['SET', key, JSON.stringify(value)]);
   return value;
 }
 
-export function isAuthorized(req) {
+function isAuthorized(req) {
   const pin = process.env.ARIS_PIN;
   if (!pin) return true;
   const provided = req.headers['x-aris-key'] || '';
   return provided === pin;
 }
+
+module.exports = { getJson, setJson, isAuthorized };
