@@ -19,47 +19,44 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
-            <line x1="4" y1="4" x2="20" y2="20"></line>
-            <line x1="20" y1="4" x2="4" y2="20"></line>
-          </svg>
-        </span>
-        <div>
-          <h1 class="brand-title">ARIS</h1>
-          <p class="brand-subtitle">Personal Helper</p>
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+              <line x1="4" y1="4" x2="20" y2="20"></line>
+              <line x1="20" y1="4" x2="4" y2="20"></line>
+            </svg>
+          </span>
+          <div>
+            <h1 class="brand-title">ARIS</h1>
+            <p class="brand-subtitle">Personal Helper</p>
+          </div>
         </div>
+
+        <nav class="page-tabs" aria-label="Main pages">
+          <button
+            type="button"
+            class="page-tab is-active"
+            id="nav-calendar-btn"
+            data-view="calendar"
+            aria-current="page"
+          >
+            <span>CALENDAR</span>
+          </button>
+          <button
+            type="button"
+            class="page-tab"
+            id="nav-reminders-btn"
+            data-view="reminders"
+          >
+            <span>BIRTHDAYS &amp; EXAMS</span>
+            <span class="page-tab-badge" id="nav-reminders-badge" hidden>0</span>
+          </button>
+        </nav>
       </div>
 
       <div class="topbar-actions">
-        <button
-          type="button"
-          class="btn-icon btn-slide-toggle"
-          id="exam-slide-toggle-btn"
-          aria-expanded="false"
-          aria-controls="exam-slide-panel"
-          title="View all upcoming exam days in full"
-        >
-          <span id="exam-slide-btn-label">EXAM DAYS</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn-icon btn-slide-toggle"
-          id="slide-toggle-btn"
-          aria-expanded="false"
-          aria-controls="top-slide-panel"
-          title="Add or manage birthdays, exam days, and important days"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>ADD REMINDER</span>
-        </button>
-
-        <div class="sync-badge" id="sync-status" title="Data is saved locally. Ready to connect to a server API later.">
+        <div class="sync-badge" id="sync-status" title="Data sync status">
           <span class="sync-dot" aria-hidden="true"></span>
           <span class="sync-text">LOCAL STORAGE</span>
         </div>
@@ -107,244 +104,271 @@
       </div>
     </header>
 
-    <!-- Top Slide Drawer for Pre-entering Birthdays, Exam Days & Important Days -->
-    <section class="top-slide-wrapper" id="top-slide-panel" aria-hidden="true">
-      <div class="top-slide-inner">
-        <div class="top-slide-header">
-          <div>
-            <h2 class="top-slide-title">ADD &amp; MANAGE IMPORTANT DAYS</h2>
-            <p class="top-slide-sub">Pre-enter birthdays, exam days, and important dates</p>
-          </div>
-          <button type="button" class="btn-icon" id="slide-close-btn" aria-label="Close top slide">CLOSE</button>
-        </div>
-
-        <form class="event-form event-form-bar" id="event-form">
-          <input
-            type="text"
-            id="event-title-input"
-            class="field-input"
-            placeholder="e.g. Mom's Birthday, Physics Exam..."
-            maxlength="80"
-            required
-          />
-          <select id="event-category-input" class="field-select" aria-label="Event category">
-            <option value="BIRTHDAY">BIRTHDAY</option>
-            <option value="EXAM">EXAM DAY</option>
-            <option value="IMPORTANT">IMPORTANT</option>
-          </select>
-          <input
-            type="date"
-            id="event-date-input"
-            class="field-input"
-            aria-label="Event date"
-            required
-          />
-          <label class="checkbox-label" id="event-repeat-label">
-            <input type="checkbox" id="event-repeat-input" />
-            <span>Repeat yearly</span>
-          </label>
-          <button type="submit" class="btn-primary">SAVE REMINDER</button>
-        </form>
-
-        <div class="slide-saved-groups" id="slide-saved-groups">
-          <div class="slide-group-box">
-            <div class="section-header-row">
-              <h3 class="section-title">BIRTHDAYS</h3>
-              <span class="section-count" id="events-count-birthday">0</span>
-            </div>
-            <div class="slide-group-note">Always saved · Manual delete only</div>
-            <ul class="events-list" id="events-list-birthday"></ul>
-          </div>
-
-          <div class="slide-group-box">
-            <div class="section-header-row">
-              <h3 class="section-title">EXAM DAYS</h3>
-              <span class="section-count" id="events-count-exam">0</span>
-            </div>
-            <div class="slide-group-note">Auto-deleted after exam day</div>
-            <ul class="events-list" id="events-list-exam"></ul>
-          </div>
-
-          <div class="slide-group-box">
-            <div class="section-header-row">
-              <h3 class="section-title">IMPORTANT DAYS</h3>
-              <span class="section-count" id="events-count-important">0</span>
-            </div>
-            <div class="slide-group-note">Reminded 2 days before</div>
-            <ul class="events-list" id="events-list-important"></ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Top Slide Drawer for Full Exam Days Reminder -->
-    <section class="top-slide-wrapper" id="exam-slide-panel" aria-hidden="true">
-      <div class="top-slide-inner">
-        <div class="top-slide-header">
-          <div>
-            <h2 class="top-slide-title">EXAM DAYS</h2>
-            <p class="top-slide-sub">All upcoming exams shown in full</p>
-          </div>
-          <div class="top-slide-header-actions">
-            <button type="button" class="btn-secondary" id="quick-add-exam-btn">+ ADD EXAM</button>
-            <button type="button" class="btn-icon" id="exam-slide-close-btn" aria-label="Close exam days slide">CLOSE</button>
-          </div>
-        </div>
-        <ul class="exam-slide-list" id="exam-slide-list">
-          <!-- Populated dynamically -->
-        </ul>
-      </div>
-    </section>
-
-    <!-- Slim Moving/Sliding Notification for Nearest Birthday (3d) or Important Day (2d) -->
-    <section class="notice-ticker" id="notice-ticker" aria-label="Upcoming reminder notification" hidden>
-      <span class="notice-ticker-tag">REMINDER</span>
-      <div class="notice-ticker-viewport">
-        <div class="notice-ticker-track" id="notice-ticker-track"></div>
-      </div>
-    </section>
-
-    <main class="workspace">
-      <!-- Left: Calendar View -->
-      <section class="panel calendar-panel" aria-label="Activity Calendar">
-        <div class="calendar-header">
-          <div class="month-nav">
-            <button type="button" class="nav-btn" id="prev-month" aria-label="Previous month" title="Previous month">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <h2 class="month-title" id="month-title">DECEMBER 2026</h2>
-            <button type="button" class="nav-btn" id="next-month" aria-label="Next month" title="Next month">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-
-          <button type="button" class="btn-secondary" id="today-btn">TODAY</button>
-        </div>
-
-        <div class="stats-strip" aria-label="Activity statistics">
-          <div class="stat-item">
-            <span class="stat-value" id="stat-month">0</span>
-            <span class="stat-label">THIS MONTH</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-streak">0</span>
-            <span class="stat-label">CURRENT STREAK</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-best">0</span>
-            <span class="stat-label">BEST STREAK</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-total">0</span>
-            <span class="stat-label">TOTAL X DAYS</span>
-          </div>
-        </div>
-
-        <div class="weekdays-row" aria-hidden="true">
-          <div>MON</div>
-          <div>TUE</div>
-          <div>WED</div>
-          <div>THU</div>
-          <div>FRI</div>
-          <div>SAT</div>
-          <div>SUN</div>
-        </div>
-
-        <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="Monthly days">
-          <!-- Populated dynamically by app.js -->
-        </div>
-
-        <div class="calendar-legend">
-          <div class="legend-item">
-            <span class="legend-box legend-x" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="4" y1="4" x2="20" y2="20"></line>
-                <line x1="20" y1="4" x2="4" y2="20"></line>
-              </svg>
-            </span>
-            <span>Successful day</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-box" aria-hidden="true"></span>
-            <span>Empty (nothing done)</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-note-dot" aria-hidden="true"></span>
-            <span>Has note</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-event-mark" aria-hidden="true"></span>
-            <span>Important day</span>
-          </div>
-          <div class="legend-hint">Double-click past/today or press <kbd>X</kbd> to toggle</div>
+    <!-- PAGE 1: MAIN CALENDAR PAGE -->
+    <section class="page-view is-active" id="view-calendar" aria-label="Calendar Page">
+      <!-- Slim Moving/Sliding Notification for Nearest Birthday (3d) or Important Day (2d) -->
+      <section class="notice-ticker" id="notice-ticker" aria-label="Upcoming birthday and important day notification" hidden>
+        <span class="notice-ticker-tag">REMINDER</span>
+        <div class="notice-ticker-viewport">
+          <div class="notice-ticker-track" id="notice-ticker-track"></div>
         </div>
       </section>
 
-      <!-- Right: Selected Day Details & Notes -->
-      <aside class="panel detail-panel" aria-label="Daily Activity and Notes">
-        <div class="detail-header">
-          <div>
-            <div class="detail-weekday" id="detail-weekday">FRIDAY</div>
-            <h2 class="detail-date" id="detail-date">DEC 04, 2026</h2>
-          </div>
-          <span class="day-badge" id="detail-today-badge" hidden>TODAY</span>
-        </div>
+      <main class="workspace">
+        <!-- Left: Calendar View -->
+        <section class="panel calendar-panel" aria-label="Activity Calendar">
+          <div class="calendar-header">
+            <div class="month-nav">
+              <button type="button" class="nav-btn" id="prev-month" aria-label="Previous month" title="Previous month">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <h2 class="month-title" id="month-title">DECEMBER 2026</h2>
+              <button type="button" class="nav-btn" id="next-month" aria-label="Next month" title="Next month">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
 
-        <div class="status-control">
-          <button type="button" class="toggle-x-btn" id="toggle-x-btn" aria-pressed="false">
-            <span class="toggle-x-box" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square">
-                <line x1="4" y1="4" x2="20" y2="20"></line>
-                <line x1="20" y1="4" x2="4" y2="20"></line>
-              </svg>
-            </span>
-            <span class="toggle-x-copy">
-              <span class="toggle-x-title" id="toggle-x-title">MARK AS SUCCESSFUL</span>
-              <span class="toggle-x-sub" id="toggle-x-sub">Currently empty — nothing recorded</span>
-            </span>
-          </button>
-        </div>
-
-        <!-- Events scheduled on this selected date -->
-        <div class="day-events-box" id="day-events-box" hidden>
-          <div class="day-events-label">ON THIS DAY</div>
-          <ul class="day-events-list" id="day-events-list"></ul>
-        </div>
-
-        <div class="notes-section">
-          <div class="notes-header">
-            <label for="daily-note" class="notes-label">DAILY NOTES</label>
-            <span class="save-indicator" id="save-indicator">SAVED</span>
+            <button type="button" class="btn-secondary" id="today-btn">TODAY</button>
           </div>
 
-          <textarea
-            id="daily-note"
-            class="notes-textarea"
-            placeholder="Write what you accomplished, reflections, or notes for this day..."
-            spellcheck="true"
-          ></textarea>
+          <div class="stats-strip" aria-label="Activity statistics">
+            <div class="stat-item">
+              <span class="stat-value" id="stat-month">0</span>
+              <span class="stat-label">THIS MONTH</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-streak">0</span>
+              <span class="stat-label">CURRENT STREAK</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-best">0</span>
+              <span class="stat-label">BEST STREAK</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-total">0</span>
+              <span class="stat-label">TOTAL X DAYS</span>
+            </div>
+          </div>
 
-          <div class="notes-footer">
-            <span class="notes-meta" id="notes-meta">0 chars</span>
-            <button type="button" class="btn-text" id="clear-day-btn" title="Clear status and note for this day">CLEAR DAY</button>
+          <div class="weekdays-row" aria-hidden="true">
+            <div>MON</div>
+            <div>TUE</div>
+            <div>WED</div>
+            <div>THU</div>
+            <div>FRI</div>
+            <div>SAT</div>
+            <div>SUN</div>
+          </div>
+
+          <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="Monthly days">
+            <!-- Populated dynamically by app.js -->
+          </div>
+
+          <div class="calendar-legend">
+            <div class="legend-item">
+              <span class="legend-box legend-x" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="4" y1="4" x2="20" y2="20"></line>
+                  <line x1="20" y1="4" x2="4" y2="20"></line>
+                </svg>
+              </span>
+              <span>Successful day</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-box" aria-hidden="true"></span>
+              <span>Empty</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-note-dot" aria-hidden="true"></span>
+              <span>Has note</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-event-mark" aria-hidden="true"></span>
+              <span>Important day</span>
+            </div>
+            <div class="legend-hint">Double-click past/today or press <kbd>X</kbd> to toggle</div>
+          </div>
+        </section>
+
+        <!-- Right: Selected Day Details & Notes -->
+        <aside class="panel detail-panel" aria-label="Daily Activity and Notes">
+          <div class="detail-body" id="detail-body">
+            <div class="detail-header">
+              <div>
+                <div class="detail-weekday" id="detail-weekday">FRIDAY</div>
+                <h2 class="detail-date" id="detail-date">DEC 04, 2026</h2>
+              </div>
+              <span class="day-badge" id="detail-today-badge" hidden>TODAY</span>
+            </div>
+
+            <div class="status-control">
+              <button type="button" class="toggle-x-btn" id="toggle-x-btn" aria-pressed="false">
+                <span class="toggle-x-box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square">
+                    <line x1="4" y1="4" x2="20" y2="20"></line>
+                    <line x1="20" y1="4" x2="4" y2="20"></line>
+                  </svg>
+                </span>
+                <span class="toggle-x-copy">
+                  <span class="toggle-x-title" id="toggle-x-title">MARK AS SUCCESSFUL</span>
+                  <span class="toggle-x-sub" id="toggle-x-sub">Currently empty — nothing recorded</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Events scheduled on this selected date -->
+            <div class="day-events-box" id="day-events-box" hidden>
+              <div class="day-events-label">ON THIS DAY</div>
+              <ul class="day-events-list" id="day-events-list"></ul>
+            </div>
+          </div>
+
+          <div class="notes-section">
+            <div class="notes-header">
+              <label for="daily-note" class="notes-label">DAILY NOTES</label>
+              <span class="save-indicator" id="save-indicator">SAVED</span>
+            </div>
+
+            <textarea
+              id="daily-note"
+              class="notes-textarea"
+              placeholder="Write what you accomplished, reflections, or notes for this day..."
+              spellcheck="true"
+            ></textarea>
+
+            <div class="notes-footer">
+              <span class="notes-meta" id="notes-meta">0 chars</span>
+              <button type="button" class="btn-text" id="clear-day-btn" title="Clear status and note for this day">CLEAR DAY</button>
+            </div>
+          </div>
+
+          <div class="recent-notes-section">
+            <div class="section-header-row">
+              <h3 class="section-title">RECENT ACTIVITY &amp; NOTES</h3>
+              <span class="section-count" id="recent-count">0</span>
+            </div>
+            <ul class="recent-list" id="recent-list">
+              <!-- Populated dynamically -->
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- PAGE 2: SEPARATE WHOLE PAGE FOR BIRTHDAYS, EXAM DAYS & IMPORTANT DAYS -->
+    <section class="page-view" id="view-reminders" aria-label="Birthdays, Exams and Important Days Page" hidden>
+      <div class="reminders-page">
+        <div class="panel reminders-hero">
+          <div class="reminders-hero-head">
+            <div>
+              <div class="detail-weekday">PERSONAL SCHEDULE</div>
+              <h2 class="reminders-page-title">BIRTHDAYS, EXAM DAYS &amp; IMPORTANT DATES</h2>
+              <p class="reminders-page-sub">
+                Add and manage your dates here. Upcoming birthdays (within 3 days) and important days (within 2 days) remind you on the Calendar page.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary" id="back-to-calendar-btn">← BACK TO CALENDAR</button>
+          </div>
+
+          <div class="stats-strip reminders-stats-strip">
+            <div class="stat-item">
+              <span class="stat-value" id="rem-stat-exams">0</span>
+              <span class="stat-label">UPCOMING EXAMS</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="rem-stat-birthdays">0</span>
+              <span class="stat-label">SAVED BIRTHDAYS</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="rem-stat-important">0</span>
+              <span class="stat-label">IMPORTANT DAYS</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="rem-stat-next">—</span>
+              <span class="stat-label">NEXT UP</span>
+            </div>
           </div>
         </div>
 
-        <div class="recent-notes-section">
+        <div class="panel reminder-creator-panel">
           <div class="section-header-row">
-            <h3 class="section-title">RECENT ACTIVITY &amp; NOTES</h3>
-            <span class="section-count" id="recent-count">0</span>
+            <h3 class="section-title">ADD NEW ENTRY</h3>
+            <span class="slide-group-note-inline">Saved directly to your synced database</span>
           </div>
-          <ul class="recent-list" id="recent-list">
-            <!-- Populated dynamically -->
-          </ul>
+
+          <form class="reminder-creator-form" id="event-form">
+            <div class="category-pills" id="category-pills" role="radiogroup" aria-label="Entry kind">
+              <button type="button" class="cat-pill is-active" data-category="BIRTHDAY" aria-checked="true" role="radio">BIRTHDAY</button>
+              <button type="button" class="cat-pill" data-category="EXAM" aria-checked="false" role="radio">EXAM DAY</button>
+              <button type="button" class="cat-pill" data-category="IMPORTANT" aria-checked="false" role="radio">IMPORTANT DAY</button>
+            </div>
+            <input type="hidden" id="event-category-input" value="BIRTHDAY" />
+
+            <div class="reminder-creator-fields">
+              <input
+                type="text"
+                id="event-title-input"
+                class="field-input"
+                placeholder="e.g. Mom's Birthday, Physics Final, Project Demo..."
+                maxlength="80"
+                required
+              />
+              <input
+                type="date"
+                id="event-date-input"
+                class="field-input"
+                aria-label="Event date"
+                required
+              />
+              <label class="checkbox-label" id="event-repeat-label">
+                <input type="checkbox" id="event-repeat-input" />
+                <span>Repeat yearly</span>
+              </label>
+              <button type="submit" class="btn-primary">SAVE ENTRY</button>
+            </div>
+          </form>
         </div>
-      </aside>
-    </main>
+
+        <div class="reminders-columns" id="slide-saved-groups">
+          <section class="panel reminder-column" aria-label="Exam Days">
+            <div class="reminder-col-head">
+              <div>
+                <h3 class="reminder-col-title">EXAM DAYS</h3>
+                <p class="reminder-col-desc">Shown in full · Auto-deleted after exam day</p>
+              </div>
+              <span class="col-count-pill" id="events-count-exam">0</span>
+            </div>
+            <ul class="events-list events-list-tall" id="events-list-exam"></ul>
+          </section>
+
+          <section class="panel reminder-column" aria-label="Birthdays">
+            <div class="reminder-col-head">
+              <div>
+                <h3 class="reminder-col-title">BIRTHDAYS</h3>
+                <p class="reminder-col-desc">Always saved · Nearest reminded 3d before on Calendar</p>
+              </div>
+              <span class="col-count-pill" id="events-count-birthday">0</span>
+            </div>
+            <ul class="events-list events-list-tall" id="events-list-birthday"></ul>
+          </section>
+
+          <section class="panel reminder-column" aria-label="Important Days">
+            <div class="reminder-col-head">
+              <div>
+                <h3 class="reminder-col-title">IMPORTANT DAYS</h3>
+                <p class="reminder-col-desc">Reminded 2 days before on Calendar</p>
+              </div>
+              <span class="col-count-pill" id="events-count-important">0</span>
+            </div>
+            <ul class="events-list events-list-tall" id="events-list-important"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script defer src="js/storage.js"></script>

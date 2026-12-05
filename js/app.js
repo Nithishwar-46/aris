@@ -24,6 +24,7 @@
   };
 
   var state = {
+    activeView: 'calendar', // 'calendar' | 'reminders'
     todayKey: toDateKey(new Date()),
     viewYear: new Date().getFullYear(),
     viewMonth: new Date().getMonth(), // 0-indexed
@@ -32,21 +33,19 @@
     events: [],  // [ { id, title, date, category, repeatYearly, createdAt } ]
     saveTimer: null,
     isDirty: false,
-    userTouchedRepeat: false
+    userTouchedRepeat: false,
+    justMarkedDate: null
   };
 
   // DOM References
   var el = {
     syncStatusText: document.querySelector('#sync-status .sync-text'),
-    examSlideToggleBtn: document.getElementById('exam-slide-toggle-btn'),
-    examSlideBtnLabel: document.getElementById('exam-slide-btn-label'),
-    examSlidePanel: document.getElementById('exam-slide-panel'),
-    examSlideCloseBtn: document.getElementById('exam-slide-close-btn'),
-    quickAddExamBtn: document.getElementById('quick-add-exam-btn'),
-    examSlideList: document.getElementById('exam-slide-list'),
-    slideToggleBtn: document.getElementById('slide-toggle-btn'),
-    topSlidePanel: document.getElementById('top-slide-panel'),
-    slideCloseBtn: document.getElementById('slide-close-btn'),
+    navCalendarBtn: document.getElementById('nav-calendar-btn'),
+    navRemindersBtn: document.getElementById('nav-reminders-btn'),
+    navRemindersBadge: document.getElementById('nav-reminders-badge'),
+    viewCalendar: document.getElementById('view-calendar'),
+    viewReminders: document.getElementById('view-reminders'),
+    backToCalendarBtn: document.getElementById('back-to-calendar-btn'),
     themeToggle: document.getElementById('theme-toggle'),
     themeLabel: document.getElementById('theme-label'),
     exportBtn: document.getElementById('export-btn'),
@@ -63,6 +62,7 @@
     statStreak: document.getElementById('stat-streak'),
     statBest: document.getElementById('stat-best'),
     statTotal: document.getElementById('stat-total'),
+    detailBody: document.getElementById('detail-body'),
     detailWeekday: document.getElementById('detail-weekday'),
     detailDate: document.getElementById('detail-date'),
     detailTodayBadge: document.getElementById('detail-today-badge'),
@@ -75,6 +75,11 @@
     saveIndicator: document.getElementById('save-indicator'),
     notesMeta: document.getElementById('notes-meta'),
     clearDayBtn: document.getElementById('clear-day-btn'),
+    remStatExams: document.getElementById('rem-stat-exams'),
+    remStatBirthdays: document.getElementById('rem-stat-birthdays'),
+    remStatImportant: document.getElementById('rem-stat-important'),
+    remStatNext: document.getElementById('rem-stat-next'),
+    categoryPills: document.getElementById('category-pills'),
     eventForm: document.getElementById('event-form'),
     eventTitleInput: document.getElementById('event-title-input'),
     eventCategoryInput: document.getElementById('event-category-input'),
@@ -176,6 +181,13 @@
     return Math.abs(daysLeft) + (Math.abs(daysLeft) === 1 ? ' DAY AGO' : ' DAYS AGO');
   }
 
+  function triggerAnimClass(node, className) {
+    if (!node) return;
+    node.classList.remove(className);
+    void node.offsetWidth;
+    node.classList.add(className);
+  }
+
   function createXSvg(size) {
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -203,6 +215,37 @@
     svg.appendChild(l1);
     svg.appendChild(l2);
     return svg;
+  }
+
+  /* Page Navigation (Calendar Page <-> Separate Birthdays & Exams Page) */
+  function switchView(viewName, updateHash) {
+    var target = viewName === 'reminders' ? 'reminders' : 'calendar';
+    state.activeView = target;
+
+    var showCalendar = target === 'calendar';
+    el.viewCalendar.hidden = !showCalendar;
+    el.viewReminders.hidden = showCalendar;
+
+    el.viewCalendar.classList.toggle('is-active', showCalendar);
+    el.viewReminders.classList.toggle('is-active', !showCalendar);
+
+    el.navCalendarBtn.classList.toggle('is-active', showCalendar);
+    el.navRemindersBtn.classList.toggle('is-active', !showCalendar);
+
+    if (showCalendar) {
+      el.navCalendarBtn.setAttribute('aria-current', 'page');
+      el.navRemindersBtn.removeAttribute('aria-current');
+    } else {
+      el.navRemindersBtn.setAttribute('aria-current', 'page');
+      el.navCalendarBtn.removeAttribute('aria-current');
+      el.eventDateInput.value = state.selectedDate;
+    }
+
+    if (updateHash !== false) {
+      try {
+        history.replaceState(null, '', '#' + target);
+      } catch (e) {}
+    }
   }
 
   /* Theme Management */
@@ -265,7 +308,7 @@
     persistDay(state.selectedDate, entry.completed, el.dailyNote.value);
   }
 
-  /* Slim Moving Notification:
+  /* Main Calendar Page Moving Notification:
      - Birthdays: ONLY the single nearest birthday within 3 days with countdown
      - Important Days: upcoming within 2 days with countdown
   */
@@ -371,6 +414,7 @@
     mainBtn.type = 'button';
     mainBtn.className = 'event-item-main';
     mainBtn.setAttribute('data-date', item.nextDate);
+    mainBtn.title = 'Open ' + item.nextDate + ' on Calendar';
 
     var top = document.createElement('div');
     top.className = 'event-item-top';
@@ -411,92 +455,8 @@
     return li;
   }
 
-  /* Exam Days Slide: ALL upcoming exam days shown in full */
-  function renderExamSlide() {
-    state.todayKey = toDateKey(new Date());
-    var examItems = [];
-
-    state.events.forEach(function (evt) {
-      if (evt.category !== 'EXAM') return;
-      var nextDate = getNextOccurrenceDate(evt, state.todayKey);
-      var daysLeft = diffDays(state.todayKey, nextDate);
-      if (daysLeft >= 0) {
-        examItems.push({
-          event: evt,
-          nextDate: nextDate,
-          daysLeft: daysLeft
-        });
-      }
-    });
-
-    examItems.sort(function (a, b) {
-      if (a.daysLeft !== b.daysLeft) return a.daysLeft - b.daysLeft;
-      return a.event.title.localeCompare(b.event.title);
-    });
-
-    el.examSlideBtnLabel.textContent =
-      examItems.length > 0 ? 'EXAM DAYS (' + examItems.length + ')' : 'EXAM DAYS';
-
-    el.examSlideList.innerHTML = '';
-
-    if (examItems.length === 0) {
-      var emptyLi = document.createElement('li');
-      emptyLi.className = 'recent-empty';
-      emptyLi.textContent = 'No upcoming exam days scheduled.';
-      el.examSlideList.appendChild(emptyLi);
-      return;
-    }
-
-    var fragment = document.createDocumentFragment();
-    examItems.forEach(function (item) {
-      fragment.appendChild(createEventListItem(item, true));
-    });
-
-    el.examSlideList.appendChild(fragment);
-  }
-
-  function renderAllReminders() {
-    renderNoticeTicker();
-    renderExamSlide();
-  }
-
-  function setSlideState(panelEl, toggleBtnEl, isOpen) {
-    panelEl.classList.toggle('is-open', isOpen);
-    panelEl.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-    toggleBtnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  }
-
-  function toggleTopSlide(forceOpen, presetCategory) {
-    var currentlyOpen = el.topSlidePanel.classList.contains('is-open');
-    var nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
-    if (nextOpen) {
-      setSlideState(el.examSlidePanel, el.examSlideToggleBtn, false);
-    }
-    setSlideState(el.topSlidePanel, el.slideToggleBtn, nextOpen);
-    if (nextOpen) {
-      el.eventDateInput.value = state.selectedDate;
-      if (presetCategory) {
-        el.eventCategoryInput.value = presetCategory;
-        state.userTouchedRepeat = false;
-        syncDefaultRepeat();
-      }
-      setTimeout(function () {
-        el.eventTitleInput.focus();
-      }, 60);
-    }
-  }
-
-  function toggleExamSlide(forceOpen) {
-    var currentlyOpen = el.examSlidePanel.classList.contains('is-open');
-    var nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
-    if (nextOpen) {
-      setSlideState(el.topSlidePanel, el.slideToggleBtn, false);
-    }
-    setSlideState(el.examSlidePanel, el.examSlideToggleBtn, nextOpen);
-  }
-
   /* Calendar Rendering */
-  function renderCalendar() {
+  function renderCalendar(monthDirection) {
     state.todayKey = toDateKey(new Date());
     el.monthTitle.textContent = MONTH_NAMES[state.viewMonth] + ' ' + state.viewYear;
     el.calendarGrid.innerHTML = '';
@@ -504,7 +464,6 @@
     var firstOfMonth = new Date(state.viewYear, state.viewMonth, 1);
     var lastOfMonth = new Date(state.viewYear, state.viewMonth + 1, 0);
 
-    // Convert Sunday=0..Saturday=6 into Monday=0..Sunday=6
     var startOffset = (firstOfMonth.getDay() + 6) % 7;
     var totalDaysInMonth = lastOfMonth.getDate();
     var totalCells = Math.ceil((startOffset + totalDaysInMonth) / 7) * 7;
@@ -534,6 +493,9 @@
       if (dateKey === state.todayKey) btn.classList.add('is-today');
       if (dateKey === state.selectedDate) btn.classList.add('is-selected');
       if (isCompleted) btn.classList.add('is-completed');
+      if (isCompleted && state.justMarkedDate === dateKey) {
+        btn.classList.add('is-just-marked');
+      }
 
       btn.setAttribute('data-date', dateKey);
       btn.setAttribute('role', 'gridcell');
@@ -587,7 +549,6 @@
 
       btn.appendChild(topRow);
 
-      // Put X mark on successful past/today days; leave empty otherwise
       if (isCompleted) {
         var mark = document.createElement('span');
         mark.className = 'day-x-mark';
@@ -600,10 +561,19 @@
     }
 
     el.calendarGrid.appendChild(fragment);
+    state.justMarkedDate = null;
+
+    if (monthDirection === 'next') {
+      el.calendarGrid.classList.remove('anim-prev');
+      triggerAnimClass(el.calendarGrid, 'anim-next');
+    } else if (monthDirection === 'prev') {
+      el.calendarGrid.classList.remove('anim-next');
+      triggerAnimClass(el.calendarGrid, 'anim-prev');
+    }
   }
 
   /* Detail Panel Rendering */
-  function renderDetailPanel() {
+  function renderDetailPanel(animateSwitch) {
     state.todayKey = toDateKey(new Date());
     var dateKey = state.selectedDate;
     var dateObj = parseDateKey(dateKey);
@@ -634,7 +604,6 @@
       }
     }
 
-    // Events scheduled on this selected date
     var dayEvents = getEventsForDate(dateKey);
     el.dayEventsList.innerHTML = '';
     if (dayEvents.length > 0) {
@@ -669,6 +638,10 @@
     updateNoteMeta(el.dailyNote.value);
     el.saveIndicator.textContent = 'SAVED';
     el.eventDateInput.value = dateKey;
+
+    if (animateSwitch) {
+      triggerAnimClass(el.detailBody, 'anim-switch');
+    }
   }
 
   function updateNoteMeta(text) {
@@ -676,7 +649,7 @@
     el.notesMeta.textContent = len + (len === 1 ? ' char' : ' chars');
   }
 
-  /* Separated Saved Entries Lists (Birthdays / Exam Days / Important Days) */
+  /* Separate Reminders Page: Separated Lists & Summary Stats */
   function renderCategoryList(listEl, countEl, items, emptyText) {
     countEl.textContent = String(items.length);
     listEl.innerHTML = '';
@@ -712,17 +685,22 @@
     listEl.appendChild(fragment);
   }
 
-  function renderEventsList() {
+  function renderEventsPage() {
     state.todayKey = toDateKey(new Date());
     var buckets = {
       BIRTHDAY: [],
       EXAM: [],
       IMPORTANT: []
     };
+    var nearestDays = null;
 
     state.events.forEach(function (evt) {
       var nextDate = getNextOccurrenceDate(evt, state.todayKey);
       var daysLeft = diffDays(state.todayKey, nextDate);
+      if (daysLeft >= 0 && (nearestDays === null || daysLeft < nearestDays)) {
+        nearestDays = daysLeft;
+      }
+
       var item = {
         event: evt,
         nextDate: nextDate,
@@ -736,16 +714,16 @@
     });
 
     renderCategoryList(
-      el.eventsListBirthday,
-      el.eventsCountBirthday,
-      buckets.BIRTHDAY,
-      'No birthdays saved.'
-    );
-    renderCategoryList(
       el.eventsListExam,
       el.eventsCountExam,
       buckets.EXAM,
       'No upcoming exam days.'
+    );
+    renderCategoryList(
+      el.eventsListBirthday,
+      el.eventsCountBirthday,
+      buckets.BIRTHDAY,
+      'No birthdays saved.'
     );
     renderCategoryList(
       el.eventsListImportant,
@@ -753,6 +731,16 @@
       buckets.IMPORTANT,
       'No important days saved.'
     );
+
+    el.remStatExams.textContent = String(buckets.EXAM.length);
+    el.remStatBirthdays.textContent = String(buckets.BIRTHDAY.length);
+    el.remStatImportant.textContent = String(buckets.IMPORTANT.length);
+    el.remStatNext.textContent =
+      nearestDays === null ? '—' : (nearestDays === 0 ? 'TODAY' : nearestDays + 'D');
+
+    var totalCount = state.events.length;
+    el.navRemindersBadge.textContent = String(totalCount);
+    el.navRemindersBadge.hidden = totalCount === 0;
   }
 
   /* Statistics */
@@ -777,7 +765,6 @@
 
     completedKeys.sort();
 
-    // Best streak across all recorded completed days
     var bestStreak = 0;
     var running = 0;
     var prevKey = null;
@@ -794,7 +781,6 @@
       prevKey = key;
     });
 
-    // Current streak ending today (or yesterday if today isn't marked yet)
     var currentStreak = 0;
     var cursor = null;
     if (getEntry(state.todayKey).completed) {
@@ -891,19 +877,23 @@
     }
     renderCalendar();
     renderStats();
-    renderDetailPanel();
+    renderDetailPanel(true);
   }
 
   function toggleDateCompletion(dateKey) {
     state.todayKey = toDateKey(new Date());
     if (isFutureDate(dateKey)) {
-      return; // Strictly block X marks on upcoming days
+      return;
     }
 
     flushPendingSave();
     var entry = getEntry(dateKey);
     var nextCompleted = !entry.completed;
     var note = dateKey === state.selectedDate ? el.dailyNote.value : entry.note;
+
+    if (nextCompleted) {
+      state.justMarkedDate = dateKey;
+    }
 
     if (nextCompleted || (note && note.trim() !== '')) {
       state.entries[dateKey] = {
@@ -917,7 +907,7 @@
     }
 
     if (dateKey === state.selectedDate) {
-      renderDetailPanel();
+      renderDetailPanel(false);
     }
     renderCalendar();
     renderStats();
@@ -930,7 +920,7 @@
     var d = new Date(state.viewYear, state.viewMonth + delta, 1);
     state.viewYear = d.getFullYear();
     state.viewMonth = d.getMonth();
-    renderCalendar();
+    renderCalendar(delta > 0 ? 'next' : 'prev');
     renderStats();
   }
 
@@ -955,6 +945,17 @@
     });
   }
 
+  function selectCategoryPill(category) {
+    el.eventCategoryInput.value = category;
+    var pills = el.categoryPills.querySelectorAll('.cat-pill');
+    pills.forEach(function (pill) {
+      var active = pill.getAttribute('data-category') === category;
+      pill.classList.toggle('is-active', active);
+      pill.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+    syncDefaultRepeat();
+  }
+
   async function handleAddEvent(e) {
     e.preventDefault();
     state.todayKey = toDateKey(new Date());
@@ -977,10 +978,10 @@
       el.eventTitleInput.value = '';
       state.userTouchedRepeat = false;
       syncDefaultRepeat();
-      renderAllReminders();
-      renderEventsList();
+      renderNoticeTicker();
+      renderEventsPage();
       renderCalendar();
-      renderDetailPanel();
+      renderDetailPanel(false);
       setSyncStatus(true);
     } catch (err) {
       console.error('Failed to save event:', err);
@@ -993,10 +994,10 @@
     try {
       await Storage.deleteEvent(eventId);
       state.events = state.events.filter(function (evt) { return evt.id !== eventId; });
-      renderAllReminders();
-      renderEventsList();
+      renderNoticeTicker();
+      renderEventsPage();
       renderCalendar();
-      renderDetailPanel();
+      renderDetailPanel(false);
       setSyncStatus(true);
     } catch (err) {
       console.error('Failed to delete event:', err);
@@ -1049,16 +1050,18 @@
       state.entries = await Storage.getAllDays();
       state.events = await Storage.getAllEvents();
       await cleanupExpiredExams();
-      renderAllReminders();
+      renderNoticeTicker();
+      renderEventsPage();
       renderCalendar();
       renderStats();
-      renderDetailPanel();
-      renderEventsList();
+      renderDetailPanel(false);
       renderRecentEntries();
       el.saveIndicator.textContent = 'IMPORTED';
+      setSyncStatus(true);
     } catch (err) {
       console.error('Import failed:', err);
       el.saveIndicator.textContent = 'IMPORT ERROR';
+      setSyncStatus(false, err && err.message);
     } finally {
       event.target.value = '';
     }
@@ -1066,24 +1069,16 @@
 
   /* Event Bindings */
   function bindEvents() {
-    el.examSlideToggleBtn.addEventListener('click', function () {
-      toggleExamSlide();
+    el.navCalendarBtn.addEventListener('click', function () {
+      switchView('calendar');
     });
 
-    el.examSlideCloseBtn.addEventListener('click', function () {
-      toggleExamSlide(false);
+    el.navRemindersBtn.addEventListener('click', function () {
+      switchView('reminders');
     });
 
-    el.quickAddExamBtn.addEventListener('click', function () {
-      toggleTopSlide(true, 'EXAM');
-    });
-
-    el.slideToggleBtn.addEventListener('click', function () {
-      toggleTopSlide();
-    });
-
-    el.slideCloseBtn.addEventListener('click', function () {
-      toggleTopSlide(false);
+    el.backToCalendarBtn.addEventListener('click', function () {
+      switchView('calendar');
     });
 
     el.themeToggle.addEventListener('click', toggleTheme);
@@ -1105,18 +1100,6 @@
       var btn = e.target.closest('.ticker-item');
       if (!btn) return;
       selectDate(btn.getAttribute('data-date'), true);
-    });
-
-    el.examSlideList.addEventListener('click', function (e) {
-      var delBtn = e.target.closest('.event-delete-btn');
-      if (delBtn) {
-        handleDeleteEvent(delBtn.getAttribute('data-delete-id'));
-        return;
-      }
-      var mainBtn = e.target.closest('.event-item-main');
-      if (mainBtn) {
-        selectDate(mainBtn.getAttribute('data-date'), true);
-      }
     });
 
     el.calendarGrid.addEventListener('click', function (e) {
@@ -1161,11 +1144,16 @@
       el.dailyNote.value = '';
       updateNoteMeta('');
       persistDay(state.selectedDate, false, '').then(function () {
-        renderDetailPanel();
+        renderDetailPanel(false);
       });
     });
 
-    el.eventCategoryInput.addEventListener('change', syncDefaultRepeat);
+    el.categoryPills.addEventListener('click', function (e) {
+      var pill = e.target.closest('.cat-pill');
+      if (!pill) return;
+      selectCategoryPill(pill.getAttribute('data-category'));
+    });
+
     el.eventRepeatInput.addEventListener('change', function () {
       state.userTouchedRepeat = true;
     });
@@ -1179,6 +1167,7 @@
       }
       var mainBtn = e.target.closest('.event-item-main');
       if (mainBtn) {
+        switchView('calendar');
         selectDate(mainBtn.getAttribute('data-date'), true);
       }
     });
@@ -1196,18 +1185,9 @@
     });
     el.importInput.addEventListener('change', handleImportFile);
 
-    // Keyboard shortcut: Escape closes open top slides; 'x' outside inputs toggles X mark (past/today only)
+    // Keyboard shortcuts on Calendar view
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        if (el.topSlidePanel.classList.contains('is-open')) {
-          toggleTopSlide(false);
-          return;
-        }
-        if (el.examSlidePanel.classList.contains('is-open')) {
-          toggleExamSlide(false);
-          return;
-        }
-      }
+      if (state.activeView !== 'calendar') return;
 
       var activeTag = document.activeElement && document.activeElement.tagName;
       if (activeTag === 'TEXTAREA' || activeTag === 'INPUT' || activeTag === 'SELECT') return;
@@ -1224,6 +1204,13 @@
       }
     });
 
+    global.addEventListener('hashchange', function () {
+      var h = (global.location.hash || '').replace('#', '');
+      if (h === 'reminders' || h === 'calendar') {
+        switchView(h, false);
+      }
+    });
+
     global.addEventListener('beforeunload', flushPendingSave);
   }
 
@@ -1233,6 +1220,11 @@
     syncDefaultRepeat();
     el.syncStatusText.textContent = Storage.getAdapterName();
     bindEvents();
+
+    var initialHash = (global.location.hash || '').replace('#', '');
+    if (initialHash === 'reminders') {
+      switchView('reminders', false);
+    }
 
     try {
       var results = await Promise.all([
@@ -1250,11 +1242,11 @@
       state.events = [];
     }
 
-    renderAllReminders();
+    renderNoticeTicker();
+    renderEventsPage();
     renderCalendar();
     renderStats();
-    renderDetailPanel();
-    renderEventsList();
+    renderDetailPanel(false);
     renderRecentEntries();
   }
 
