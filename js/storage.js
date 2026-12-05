@@ -199,6 +199,10 @@
       return true;
     },
 
+    askAI: async function () {
+      throw new Error('AI Assistant requires the deployed Vercel server with GEMINI_API_KEY configured.');
+    },
+
     importAll: async function (payload) {
       if (!payload || typeof payload !== 'object') {
         throw new Error('Invalid backup format.');
@@ -375,6 +379,13 @@
         method: 'POST',
         body: JSON.stringify(payload)
       });
+    },
+
+    askAI: async function (payload) {
+      return this._request('/ai', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
     }
   };
 
@@ -421,6 +432,9 @@
     },
     importAll: function (payload) {
       return activeAdapter.importAll(payload);
+    },
+    askAI: function (payload) {
+      return activeAdapter.askAI(payload);
     }
   };
 })(window);

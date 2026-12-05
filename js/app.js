@@ -35,6 +35,9 @@
     todoFilter: 'all', // 'all' | 'open' | 'selected'
     todoPreset: 'none', // 'none' | 'tomorrow' | 'selected' | 'custom'
     remFilter: 'ALL', // 'ALL' | 'EXAM' | 'BIRTHDAY' | 'IMPORTANT'
+    aiOpen: false,
+    aiBusy: false,
+    aiHistory: [],
     saveTimer: null,
     isDirty: false,
     userTouchedRepeat: false,
@@ -107,7 +110,17 @@
     eventsList: document.getElementById('events-list'),
     eventsCountBirthday: document.getElementById('events-count-birthday'),
     eventsCountExam: document.getElementById('events-count-exam'),
-    eventsCountImportant: document.getElementById('events-count-important')
+    eventsCountImportant: document.getElementById('events-count-important'),
+    aiFab: document.getElementById('ai-fab'),
+    aiPanel: document.getElementById('ai-panel'),
+    aiProviderTag: document.getElementById('ai-provider-tag'),
+    aiClearBtn: document.getElementById('ai-clear-btn'),
+    aiCloseBtn: document.getElementById('ai-close-btn'),
+    aiMessages: document.getElementById('ai-messages'),
+    aiQuickPrompts: document.getElementById('ai-quick-prompts'),
+    aiForm: document.getElementById('ai-form'),
+    aiInput: document.getElementById('ai-input'),
+    aiSendBtn: document.getElementById('ai-send-btn')
   };
 
   function pad2(n) {
@@ -1582,6 +1595,169 @@
     });
 
     global.addEventListener('beforeunload', flushPendingSave);
+
+    /* Floating AI Chatbot Bindings */
+    if (el.aiFab && el.aiPanel) {
+      el.aiFab.addEventListener('click', toggleAiPanel);
+      el.aiCloseBtn.addEventListener('click', closeAiPanel);
+      el.aiClearBtn.addEventListener('click', clearAiChat);
+      el.aiForm.addEventListener('submit', handleAiSubmit);
+
+      el.aiQuickPrompts.addEventListener('click', function (e) {
+        var chip = e.target.closest('.ai-quick-chip');
+        if (!chip) return;
+        var promptText = chip.getAttribute('data-ai-prompt') || '';
+        if (!promptText) return;
+        if (promptText.slice(-2) === ': ') {
+          el.aiInput.value = promptText;
+          el.aiInput.focus();
+          return;
+        }
+        sendAiPrompt(promptText);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && state.aiOpen) {
+          closeAiPanel();
+        }
+      });
+    }
+  }
+
+  /* AI Chatbot Functions */
+  function openAiPanel() {
+    state.aiOpen = true;
+    el.aiPanel.hidden = false;
+    el.aiFab.setAttribute('aria-expanded', 'true');
+    el.aiInput.focus();
+    el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+  }
+
+  function closeAiPanel() {
+    state.aiOpen = false;
+    el.aiPanel.hidden = true;
+    el.aiFab.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleAiPanel() {
+    if (state.aiOpen) {
+      closeAiPanel();
+    } else {
+      openAiPanel();
+    }
+  }
+
+  function appendAiMessage(role, text, appliedActions, isError) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ai-msg ' + (role === 'user' ? 'is-user' : 'is-bot') + (isError ? ' is-error' : '');
+
+    var bubble = document.createElement('div');
+    bubble.className = 'ai-msg-bubble';
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    if (Array.isArray(appliedActions) && appliedActions.length > 0) {
+      var list = document.createElement('div');
+      list.className = 'ai-actions-list';
+      appliedActions.forEach(function (label) {
+        var chip = document.createElement('span');
+        chip.className = 'ai-action-chip';
+        chip.textContent = label;
+        list.appendChild(chip);
+      });
+      wrap.appendChild(list);
+    }
+
+    el.aiMessages.appendChild(wrap);
+    el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+    return wrap;
+  }
+
+  function clearAiChat() {
+    state.aiHistory = [];
+    el.aiMessages.innerHTML = '';
+    appendAiMessage(
+      'bot',
+      'Tell me what you want to plan or assign — I can create To-Dos, schedule Birthdays or Exams, and check your upcoming days.'
+    );
+  }
+
+  async function refreshAllDataFromStorage() {
+    var results = await Promise.all([
+      Storage.getAllDays(),
+      Storage.getAllEvents(),
+      Storage.getAllTodos()
+    ]);
+    state.entries = results[0] || {};
+    state.events = results[1] || [];
+    state.todos = results[2] || [];
+    await cleanupExpiredExams();
+
+    renderNoticeTicker();
+    renderEventsPage();
+    renderCalendar();
+    renderStats();
+    renderDetailPanel(false);
+    renderTodos();
+  }
+
+  async function sendAiPrompt(message) {
+    var trimmed = (message || '').trim();
+    if (!trimmed || state.aiBusy) return;
+
+    flushPendingSave();
+    state.todayKey = toDateKey(new Date());
+    appendAiMessage('user', trimmed);
+    el.aiInput.value = '';
+
+    state.aiBusy = true;
+    el.aiSendBtn.disabled = true;
+    el.aiInput.disabled = true;
+    var pendingNode = appendAiMessage('bot', 'Thinking...');
+
+    try {
+      var res = await Storage.askAI({
+        message: trimmed,
+        todayKey: state.todayKey,
+        selectedDate: state.selectedDate,
+        history: state.aiHistory
+      });
+
+      pendingNode.remove();
+      var replyText = (res && res.reply) || 'Done.';
+      var applied = (res && Array.isArray(res.applied)) ? res.applied : [];
+      appendAiMessage('bot', replyText, applied, false);
+
+      if (res && res.provider && el.aiProviderTag) {
+        el.aiProviderTag.textContent = String(res.provider).toUpperCase().slice(0, 18);
+      }
+
+      state.aiHistory.push({ role: 'user', text: trimmed });
+      state.aiHistory.push({ role: 'model', text: replyText });
+      if (state.aiHistory.length > 16) {
+        state.aiHistory = state.aiHistory.slice(-16);
+      }
+
+      if (res && res.changed) {
+        await refreshAllDataFromStorage();
+      }
+      setSyncStatus(true);
+    } catch (err) {
+      pendingNode.remove();
+      appendAiMessage('bot', (err && err.message) || 'Could not reach AI assistant.', null, true);
+    } finally {
+      state.aiBusy = false;
+      el.aiSendBtn.disabled = false;
+      el.aiInput.disabled = false;
+      if (state.aiOpen) {
+        el.aiInput.focus();
+      }
+    }
+  }
+
+  function handleAiSubmit(e) {
+    e.preventDefault();
+    sendAiPrompt(el.aiInput.value);
   }
 
   /* Initialization */

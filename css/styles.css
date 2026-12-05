@@ -1817,4 +1817,244 @@ input:focus-visible {
   .rem-filter-tab {
     flex-shrink: 0;
   }
+
+  .app-shell {
+    padding-bottom: 84px;
+  }
+
+  .ai-fab {
+    right: 16px;
+    bottom: 16px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .ai-panel {
+    right: 12px;
+    left: 12px;
+    bottom: 76px;
+    width: auto;
+    height: min(68vh, 470px);
+  }
+}
+
+/* Floating Bottom-Right Circular AI Chatbot */
+.ai-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 40;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-active);
+  color: var(--text-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.16s var(--ease-out);
+}
+
+[data-theme="dark"] .ai-fab {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.ai-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.ai-fab:active {
+  transform: scale(0.95);
+}
+
+.ai-fab-icon {
+  transition: transform 0.24s var(--ease-out);
+}
+
+.ai-fab[aria-expanded="true"] .ai-fab-icon {
+  transform: rotate(45deg);
+}
+
+.ai-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 86px;
+  z-index: 41;
+  width: 368px;
+  max-width: calc(100vw - 24px);
+  height: 480px;
+  max-height: calc(100vh - 108px);
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  animation: detailFadeSlide 0.22s var(--ease-out);
+}
+
+.ai-panel[hidden] {
+  display: none;
+}
+
+.ai-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ai-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.ai-panel-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.ai-provider-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.ai-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-close-btn {
+  padding: 4px 8px;
+}
+
+.ai-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.ai-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: detailFadeSlide 0.18s var(--ease-out);
+}
+
+.ai-msg.is-user {
+  align-items: flex-end;
+}
+
+.ai-msg.is-bot {
+  align-items: flex-start;
+}
+
+.ai-msg-bubble {
+  max-width: 88%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-msg.is-user .ai-msg-bubble {
+  background: var(--bg-active);
+  color: var(--text-inverse);
+  border-color: var(--border-strong);
+}
+
+.ai-msg.is-error .ai-msg-bubble {
+  border-style: dashed;
+}
+
+.ai-actions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 92%;
+}
+
+.ai-action-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.ai-quick-prompts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.ai-quick-prompts::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-quick-chip {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  transition: border-color 0.14s var(--ease-out), color 0.14s var(--ease-out), background-color 0.14s var(--ease-out);
+}
+
+.ai-quick-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.ai-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.ai-input {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.ai-send-btn {
+  padding: 8px 14px;
 }
