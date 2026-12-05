@@ -81,7 +81,7 @@ function parseModelJson(rawText) {
 }
 
 async function callGemini(apiKey, systemPrompt, history, message) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const contents = [];
@@ -111,8 +111,7 @@ async function callGemini(apiKey, systemPrompt, history, message) {
       },
       contents,
       generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 900,
+        maxOutputTokens: 1200,
         responseMimeType: 'application/json'
       }
     })
