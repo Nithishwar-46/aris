@@ -143,7 +143,7 @@ button {
   }
 }
 
-/* Blurred Looping Interconnected Dot-Lattice Background */
+/* Blurred Looping Polygon Joints Background */
 .bg-lattice {
   position: fixed;
   inset: 0;
@@ -151,9 +151,9 @@ button {
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  filter: blur(2.6px);
-  transform: scale(1.04);
-  opacity: 0.92;
+  filter: blur(6px);
+  transform: scale(1.06);
+  opacity: 0.94;
   transition: opacity 0.35s var(--ease-out);
 }
 

@@ -7,10 +7,9 @@
   var ctx = canvas.getContext('2d');
   var reducedMotionQuery = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-  var LOOP_DURATION_MS = 18000; // Full seamless 2*PI cycle every 18s
-  var STRAND_COUNT = 3;
-  var POINTS_PER_STRAND = 26;
-  var AMBIENT_COUNT = 18;
+  var LOOP_DURATION_MS = 22000; // Full seamless 2*PI periodic loop
+  var COLS = 7;
+  var ROWS = 5;
 
   var width = 0;
   var height = 0;
@@ -18,18 +17,32 @@
   var rafId = null;
   var startTime = null;
 
-  var ambientSeeds = [];
-  for (var a = 0; a < AMBIENT_COUNT; a++) {
-    ambientSeeds.push({
-      ux: ((a * 37) % 100) / 100,
-      uy: ((a * 61 + 17) % 100) / 100,
-      rx: 18 + (a % 5) * 9,
-      ry: 14 + ((a + 2) % 4) * 10,
-      freqX: (a % 2 === 0 ? 1 : 2),
-      freqY: (a % 3 === 0 ? 2 : 1),
-      phase: (a / AMBIENT_COUNT) * Math.PI * 2,
-      radius: 2.0 + (a % 3) * 0.9
-    });
+  // Deterministic pseudo-random helper so node layout stays balanced without structured rows
+  function hash(n) {
+    var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  var seeds = [];
+  for (var row = 0; row < ROWS; row++) {
+    for (var col = 0; col < COLS; col++) {
+      var idx = row * COLS + col;
+      // Stratified anchor covering slightly beyond viewport (-8% .. +108%) so edges stay connected
+      var baseX = ((col + 0.15 + hash(idx * 3 + 1) * 0.7) / COLS) * 1.16 - 0.08;
+      var baseY = ((row + 0.15 + hash(idx * 3 + 2) * 0.7) / ROWS) * 1.16 - 0.08;
+
+      seeds.push({
+        bx: baseX,
+        by: baseY,
+        ampX: 0.045 + hash(idx * 5 + 3) * 0.055,
+        ampY: 0.05 + hash(idx * 5 + 4) * 0.06,
+        freqX: hash(idx * 7 + 1) > 0.45 ? 1 : 2,
+        freqY: hash(idx * 7 + 2) > 0.45 ? 1 : 2,
+        phaseX: hash(idx * 11 + 5) * Math.PI * 2,
+        phaseY: hash(idx * 11 + 6) * Math.PI * 2,
+        radius: 3.2 + hash(idx * 13 + 7) * 3.4
+      });
+    }
   }
 
   function getThemePalette() {
@@ -37,9 +50,11 @@
     return {
       isDark: isDark,
       dotRgb: '255, 255, 255',
-      lineRgb: isDark ? '255, 255, 255' : '90, 90, 96',
-      dotAlphaMax: isDark ? 0.85 : 0.96,
-      lineAlphaMax: isDark ? 0.24 : 0.18
+      lineRgb: isDark ? '255, 255, 255' : '110, 110, 118',
+      fillRgb: isDark ? '255, 255, 255' : '255, 255, 255',
+      dotAlphaMax: isDark ? 0.9 : 0.98,
+      lineAlphaMax: isDark ? 0.32 : 0.24,
+      fillAlphaMax: isDark ? 0.035 : 0.08
     };
   }
 
@@ -53,78 +68,21 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function buildPoints(loopAngle) {
+  function buildNodes(loopAngle) {
     var nodes = [];
-    var strandGrid = [];
-    var diagSpan = Math.hypot(width, height);
-    var amp = Math.min(width, height) * 0.155;
-    var waveDrift = Math.min(width, height) * 0.04;
-
-    // Gentle diagonal flow axis from lower-left toward upper-right
-    var angle = -0.34;
-    var dirX = Math.cos(angle);
-    var dirY = Math.sin(angle);
-    var normX = -dirY;
-    var normY = dirX;
-    var cx = width * 0.5;
-    var cy = height * 0.52;
-
-    for (var s = 0; s < STRAND_COUNT; s++) {
-      strandGrid[s] = [];
-      var strandOffset = (s / STRAND_COUNT) * Math.PI * 2;
-
-      for (var i = 0; i < POINTS_PER_STRAND; i++) {
-        var u = i / (POINTS_PER_STRAND - 1) - 0.5; // -0.5 .. +0.5
-        var along = u * diagSpan * 1.18;
-
-        // Traveling harmonic phase that loops cleanly every 2*PI
-        var helixTheta = u * Math.PI * 3.8 - loopAngle + strandOffset;
-        var envelope = 0.72 + 0.28 * Math.cos(u * Math.PI * 1.4);
-        var radial = Math.sin(helixTheta) * amp * envelope;
-        var sway = Math.sin(u * Math.PI * 2 + loopAngle) * waveDrift;
-        var z = Math.cos(helixTheta); // depth: -1 .. +1
-
-        var px = cx + dirX * along + normX * (radial + sway);
-        var py = cy + dirY * along + normY * (radial + sway) + z * 14;
-
-        var depthNorm = (z + 1) * 0.5; // 0 .. 1
-        var node = {
-          x: px,
-          y: py,
-          depth: depthNorm,
-          r: 2.1 + depthNorm * 2.8
-        };
-
-        strandGrid[s][i] = node;
-        nodes.push(node);
-      }
-    }
-
-    for (var k = 0; k < ambientSeeds.length; k++) {
-      var seed = ambientSeeds[k];
-      var ax = seed.ux * width + Math.sin(loopAngle * seed.freqX + seed.phase) * seed.rx;
-      var ay = seed.uy * height + Math.cos(loopAngle * seed.freqY + seed.phase) * seed.ry;
-      var ad = 0.35 + 0.35 * Math.sin(loopAngle + seed.phase);
+    for (var i = 0; i < seeds.length; i++) {
+      var s = seeds[i];
+      var x = (s.bx + Math.sin(loopAngle * s.freqX + s.phaseX) * s.ampX) * width;
+      var y = (s.by + Math.cos(loopAngle * s.freqY + s.phaseY) * s.ampY) * height;
+      var pulse = 0.55 + 0.45 * Math.sin(loopAngle + s.phaseX);
       nodes.push({
-        x: ax,
-        y: ay,
-        depth: ad,
-        r: seed.radius,
-        ambient: true
+        x: x,
+        y: y,
+        r: s.radius,
+        pulse: pulse
       });
     }
-
-    return { nodes: nodes, strandGrid: strandGrid };
-  }
-
-  function drawLine(p1, p2, alpha, lineWidth, palette) {
-    if (alpha <= 0.01) return;
-    ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.strokeStyle = 'rgba(' + palette.lineRgb + ', ' + alpha.toFixed(3) + ')';
-    ctx.lineWidth = lineWidth;
-    ctx.stroke();
+    return nodes;
   }
 
   function renderFrame(timestamp) {
@@ -135,72 +93,81 @@
     ctx.clearRect(0, 0, width, height);
 
     var palette = getThemePalette();
-    var data = buildPoints(loopAngle);
-    var grid = data.strandGrid;
-    var nodes = data.nodes;
-    var maxLinkDist = Math.min(Math.max(width, height) * 0.16, 210);
+    var nodes = buildNodes(loopAngle);
+    var maxDist = Math.min(Math.max(width, height) * 0.24, 300);
 
-    // 1. Interconnect along each strand and weave cross-strand lattice links
-    for (var s = 0; s < STRAND_COUNT; s++) {
-      var nextS = (s + 1) % STRAND_COUNT;
-      for (var i = 0; i < POINTS_PER_STRAND; i++) {
-        var curr = grid[s][i];
+    // Build adjacency list of nearby polygon joints
+    var neighbors = [];
+    for (var i = 0; i < nodes.length; i++) {
+      neighbors[i] = [];
+    }
 
-        // Neighbor along same strand
-        if (i + 1 < POINTS_PER_STRAND) {
-          var next = grid[s][i + 1];
-          var depthAvg = (curr.depth + next.depth) * 0.5;
-          drawLine(curr, next, palette.lineAlphaMax * (0.4 + depthAvg * 0.6), 1.15, palette);
+    for (var a = 0; a < nodes.length; a++) {
+      for (var b = a + 1; b < nodes.length; b++) {
+        var dist = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y);
+        if (dist < maxDist) {
+          neighbors[a].push({ idx: b, dist: dist });
+          neighbors[b].push({ idx: a, dist: dist });
         }
+      }
+    }
 
-        // Cross-strand link at same index
-        var partner = grid[nextS][i];
-        var dCross = Math.hypot(curr.x - partner.x, curr.y - partner.y);
-        if (dCross < maxLinkDist) {
-          var crossAlpha = (1 - dCross / maxLinkDist) * palette.lineAlphaMax * 0.95;
-          drawLine(curr, partner, crossAlpha, 1.0, palette);
-        }
-
-        // Diagonal lattice weave to adjacent node on neighboring strand
-        if (i + 1 < POINTS_PER_STRAND) {
-          var diagPartner = grid[nextS][i + 1];
-          var dDiag = Math.hypot(curr.x - diagPartner.x, curr.y - diagPartner.y);
-          if (dDiag < maxLinkDist) {
-            var diagAlpha = (1 - dDiag / maxLinkDist) * palette.lineAlphaMax * 0.7;
-            drawLine(curr, diagPartner, diagAlpha, 0.9, palette);
+    // Draw faint polygon triangle facets between closed triplets
+    for (var i0 = 0; i0 < nodes.length; i0++) {
+      var list = neighbors[i0];
+      for (var p = 0; p < list.length; p++) {
+        var i1 = list[p].idx;
+        if (i1 <= i0) continue;
+        for (var q = p + 1; q < list.length; q++) {
+          var i2 = list[q].idx;
+          if (i2 <= i1) continue;
+          var d12 = Math.hypot(nodes[i1].x - nodes[i2].x, nodes[i1].y - nodes[i2].y);
+          if (d12 < maxDist) {
+            var avgStrength = 1 - (list[p].dist + list[q].dist + d12) / (3 * maxDist);
+            var fillAlpha = avgStrength * palette.fillAlphaMax;
+            if (fillAlpha > 0.004) {
+              ctx.beginPath();
+              ctx.moveTo(nodes[i0].x, nodes[i0].y);
+              ctx.lineTo(nodes[i1].x, nodes[i1].y);
+              ctx.lineTo(nodes[i2].x, nodes[i2].y);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(' + palette.fillRgb + ', ' + fillAlpha.toFixed(3) + ')';
+              ctx.fill();
+            }
           }
         }
       }
     }
 
-    // 2. Subtle proximity links for ambient drifting nodes
-    var ambientStart = STRAND_COUNT * POINTS_PER_STRAND;
-    var ambientLinkDist = maxLinkDist * 0.72;
-    for (var m = ambientStart; m < nodes.length; m++) {
-      var amb = nodes[m];
-      for (var n = 0; n < nodes.length; n++) {
-        if (n === m) continue;
-        var other = nodes[n];
-        var dAmb = Math.hypot(amb.x - other.x, amb.y - other.y);
-        if (dAmb < ambientLinkDist) {
-          var ambAlpha = (1 - dAmb / ambientLinkDist) * palette.lineAlphaMax * 0.48;
-          drawLine(amb, other, ambAlpha, 0.8, palette);
-        }
+    // Draw polygon joint edges
+    for (var u = 0; u < nodes.length; u++) {
+      var nList = neighbors[u];
+      for (var k = 0; k < nList.length; k++) {
+        var v = nList[k].idx;
+        if (v <= u) continue;
+        var strength = 1 - nList[k].dist / maxDist;
+        var alpha = strength * palette.lineAlphaMax;
+        if (alpha <= 0.01) continue;
+
+        ctx.beginPath();
+        ctx.moveTo(nodes[u].x, nodes[u].y);
+        ctx.lineTo(nodes[v].x, nodes[v].y);
+        ctx.strokeStyle = 'rgba(' + palette.lineRgb + ', ' + alpha.toFixed(3) + ')';
+        ctx.lineWidth = 1.65;
+        ctx.stroke();
       }
     }
 
-    // 3. Draw white blurred dots (depth-sorted for subtle glow layering)
+    // Draw soft blurred white joint vertices
     for (var idx = 0; idx < nodes.length; idx++) {
       var node = nodes[idx];
-      var dotAlpha = palette.dotAlphaMax * (0.28 + node.depth * 0.72);
+      var dotAlpha = palette.dotAlphaMax * (0.42 + node.pulse * 0.58);
 
-      // Soft outer halo for crisp blurred luminosity in both dark & light themes
       ctx.beginPath();
-      ctx.arc(node.x, node.y, node.r * 2.1, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(' + palette.dotRgb + ', ' + (dotAlpha * 0.24).toFixed(3) + ')';
+      ctx.arc(node.x, node.y, node.r * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + palette.dotRgb + ', ' + (dotAlpha * 0.28).toFixed(3) + ')';
       ctx.fill();
 
-      // Core white dot
       ctx.beginPath();
       ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(' + palette.dotRgb + ', ' + dotAlpha.toFixed(3) + ')';
