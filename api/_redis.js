@@ -1,10 +1,49 @@
-function getConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) {
-    throw new Error('Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN environment variable.');
+function findEnvPair() {
+  const directPairs = [
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN']
+  ];
+
+  for (const [urlKey, tokenKey] of directPairs) {
+    if (process.env[urlKey] && process.env[tokenKey]) {
+      return { url: process.env[urlKey], token: process.env[tokenKey], urlKey, tokenKey };
+    }
   }
-  return { url, token };
+
+  // Fallback: match prefixed Vercel Marketplace keys (e.g., ARIS_KV_REST_API_URL, MYDB_UPSTASH_REDIS_REST_URL)
+  const keys = Object.keys(process.env);
+  for (const k of keys) {
+    if (k.endsWith('_REST_API_URL') && process.env[k]) {
+      const tokenKey = k.replace(/_REST_API_URL$/, '_REST_API_TOKEN');
+      if (process.env[tokenKey]) {
+        return { url: process.env[k], token: process.env[tokenKey], urlKey: k, tokenKey };
+      }
+    }
+    if (k.endsWith('_REDIS_REST_URL') && process.env[k]) {
+      const tokenKey = k.replace(/_REDIS_REST_URL$/, '_REDIS_REST_TOKEN');
+      if (process.env[tokenKey]) {
+        return { url: process.env[k], token: process.env[tokenKey], urlKey: k, tokenKey };
+      }
+    }
+  }
+
+  return null;
+}
+
+function getConfig() {
+  const pair = findEnvPair();
+  if (!pair) {
+    throw new Error(
+      'Database not linked: missing Upstash/KV REST environment variables. Connect Upstash Redis in Vercel Storage and Redeploy.'
+    );
+  }
+  return pair;
+}
+
+function getDetectedEnvKeys() {
+  return Object.keys(process.env).filter(
+    (k) => k.includes('REDIS') || k.includes('KV_') || k.includes('UPSTASH') || k.includes('POSTGRES') || k.includes('DATABASE')
+  );
 }
 
 async function redisCommand(commandArgs) {
@@ -18,9 +57,12 @@ async function redisCommand(commandArgs) {
     body: JSON.stringify(commandArgs)
   });
   if (!res.ok) {
-    throw new Error(`Redis error: ${res.status}`);
+    throw new Error(`Redis HTTP error: ${res.status}`);
   }
   const data = await res.json();
+  if (data && data.error) {
+    throw new Error(`Redis error: ${data.error}`);
+  }
   return data.result;
 }
 
@@ -39,6 +81,18 @@ async function setJson(key, value) {
   return value;
 }
 
+function parseBody(req) {
+  if (!req || req.body == null) return {};
+  if (typeof req.body === 'string') {
+    try {
+      return JSON.parse(req.body);
+    } catch {
+      return {};
+    }
+  }
+  return req.body;
+}
+
 function isAuthorized(req) {
   const pin = process.env.ARIS_PIN;
   if (!pin) return true;
@@ -46,4 +100,12 @@ function isAuthorized(req) {
   return provided === pin;
 }
 
-module.exports = { getJson, setJson, isAuthorized };
+module.exports = {
+  getJson,
+  setJson,
+  parseBody,
+  isAuthorized,
+  redisCommand,
+  findEnvPair,
+  getDetectedEnvKeys
+};

@@ -1,4 +1,4 @@
-const { setJson, isAuthorized } = require('./_redis');
+const { setJson, parseBody, isAuthorized } = require('./_redis');
 
 module.exports = async function handler(req, res) {
   if (!isAuthorized(req)) {
@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const payload = req.body || {};
+    const payload = parseBody(req);
     if (payload.days && typeof payload.days === 'object') {
       await setJson('aris_days', payload.days);
     }

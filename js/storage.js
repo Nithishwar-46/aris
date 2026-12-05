@@ -221,7 +221,12 @@
       }
 
       if (!res.ok) {
-        throw new Error('Server error: ' + res.status);
+        var errMsg = 'Server error: ' + res.status;
+        try {
+          var errData = await res.json();
+          if (errData && errData.error) errMsg = errData.error;
+        } catch (e) {}
+        throw new Error(errMsg);
       }
       if (res.status === 204) return null;
       return res.json();

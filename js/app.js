@@ -221,6 +221,18 @@
     syncThemeUI();
   }
 
+  function setSyncStatus(ok, detail) {
+    if (!el.syncStatusText) return;
+    var badge = el.syncStatusText.parentElement;
+    if (ok) {
+      el.syncStatusText.textContent = Storage.getAdapterName();
+      if (badge) badge.title = 'Connected and syncing.';
+    } else {
+      el.syncStatusText.textContent = 'DB ERROR';
+      if (badge) badge.title = detail || 'Database connection failed.';
+    }
+  }
+
   /* Persistence */
   async function persistDay(dateKey, completed, note) {
     var safeCompleted = isFutureDate(dateKey) ? false : Boolean(completed);
@@ -234,9 +246,11 @@
       }
       state.isDirty = false;
       el.saveIndicator.textContent = 'SAVED';
+      setSyncStatus(true);
     } catch (err) {
       console.error('Save failed:', err);
       el.saveIndicator.textContent = 'SAVE ERROR';
+      setSyncStatus(false, err && err.message);
     }
     renderCalendar();
     renderStats();
@@ -967,8 +981,11 @@
       renderEventsList();
       renderCalendar();
       renderDetailPanel();
+      setSyncStatus(true);
     } catch (err) {
       console.error('Failed to save event:', err);
+      setSyncStatus(false, err && err.message);
+      global.alert('Could not save reminder: ' + (err && err.message ? err.message : 'Server error'));
     }
   }
 
@@ -980,8 +997,11 @@
       renderEventsList();
       renderCalendar();
       renderDetailPanel();
+      setSyncStatus(true);
     } catch (err) {
       console.error('Failed to delete event:', err);
+      setSyncStatus(false, err && err.message);
+      global.alert('Could not delete reminder: ' + (err && err.message ? err.message : 'Server error'));
     }
   }
 
@@ -1222,8 +1242,10 @@
       state.entries = results[0] || {};
       state.events = results[1] || [];
       await cleanupExpiredExams();
+      setSyncStatus(true);
     } catch (err) {
       console.error('Failed to load ARIS data:', err);
+      setSyncStatus(false, err && err.message);
       state.entries = {};
       state.events = [];
     }

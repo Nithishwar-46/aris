@@ -1,4 +1,4 @@
-const { getJson, setJson, isAuthorized } = require('./_redis');
+const { getJson, setJson, parseBody, isAuthorized } = require('./_redis');
 
 module.exports = async function handler(req, res) {
   if (!isAuthorized(req)) {
@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const evt = req.body;
+      const evt = parseBody(req);
       if (!evt || !evt.title || !evt.date) {
         return res.status(400).json({ error: 'Invalid event payload' });
       }

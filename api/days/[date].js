@@ -1,4 +1,4 @@
-const { getJson, setJson, isAuthorized } = require('../_redis');
+const { getJson, setJson, parseBody, isAuthorized } = require('../_redis');
 
 module.exports = async function handler(req, res) {
   if (!isAuthorized(req)) {
@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      const body = req.body || {};
+      const body = parseBody(req);
       const entry = {
         date,
         completed: Boolean(body.completed),
