@@ -988,15 +988,51 @@ kbd {
   gap: 10px;
 }
 
+.todo-open-add-btn {
+  width: 100%;
+  height: 34px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s var(--ease-out), border-style 0.14s var(--ease-out), transform 0.12s var(--ease-out);
+}
+
+.todo-open-add-btn:hover {
+  background: var(--bg-hover);
+  border-style: solid;
+}
+
+.todo-open-add-btn:active {
+  transform: scale(0.99);
+}
+
+.todo-open-add-btn[hidden] {
+  display: none;
+}
+
 .todo-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  animation: detailFadeSlide 0.18s var(--ease-out);
+}
+
+.todo-form[hidden] {
+  display: none;
 }
 
 .todo-input-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 6px;
 }
 
@@ -1007,6 +1043,10 @@ kbd {
 
 .todo-add-btn {
   padding: 8px 14px;
+}
+
+.todo-cancel-btn {
+  padding: 8px 10px;
 }
 
 .todo-date-row {

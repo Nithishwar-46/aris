@@ -79,6 +79,8 @@
     notesMeta: document.getElementById('notes-meta'),
     clearDayBtn: document.getElementById('clear-day-btn'),
     todoSummary: document.getElementById('todo-summary'),
+    todoOpenAddBtn: document.getElementById('todo-open-add-btn'),
+    todoCancelAddBtn: document.getElementById('todo-cancel-add-btn'),
     todoForm: document.getElementById('todo-form'),
     todoTextInput: document.getElementById('todo-text-input'),
     todoPresets: document.getElementById('todo-presets'),
@@ -973,6 +975,20 @@
     el.todoList.appendChild(fragment);
   }
 
+  function openTodoForm() {
+    el.todoForm.hidden = false;
+    el.todoOpenAddBtn.hidden = true;
+    el.todoOpenAddBtn.setAttribute('aria-expanded', 'true');
+    el.todoTextInput.focus();
+  }
+
+  function closeTodoForm() {
+    el.todoForm.hidden = true;
+    el.todoOpenAddBtn.hidden = false;
+    el.todoOpenAddBtn.setAttribute('aria-expanded', 'false');
+    el.todoTextInput.value = '';
+  }
+
   async function handleAddTodo(e) {
     e.preventDefault();
     var text = el.todoTextInput.value.trim();
@@ -986,7 +1002,7 @@
         dueDate: dueDate
       });
       state.todos.unshift(saved);
-      el.todoTextInput.value = '';
+      closeTodoForm();
       renderTodos();
       setSyncStatus(true);
     } catch (err) {
@@ -1329,6 +1345,14 @@
       });
     });
 
+    el.todoOpenAddBtn.addEventListener('click', openTodoForm);
+    el.todoCancelAddBtn.addEventListener('click', closeTodoForm);
+    el.todoForm.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeTodoForm();
+      }
+    });
     el.todoForm.addEventListener('submit', handleAddTodo);
 
     el.todoPresets.addEventListener('click', function (e) {

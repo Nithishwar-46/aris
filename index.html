@@ -253,7 +253,30 @@
               <span class="save-indicator" id="todo-summary">0 OPEN</span>
             </div>
 
-            <form class="todo-form" id="todo-form">
+            <div class="todo-toolbar">
+              <div class="todo-filters" id="todo-filters" role="tablist" aria-label="Filter to-dos">
+                <button type="button" class="todo-filter-btn is-active" data-todo-filter="all" role="tab" aria-selected="true">ALL</button>
+                <button type="button" class="todo-filter-btn" data-todo-filter="open" role="tab" aria-selected="false">OPEN</button>
+                <button type="button" class="todo-filter-btn" data-todo-filter="selected" role="tab" aria-selected="false">THIS DAY</button>
+              </div>
+              <button type="button" class="btn-text" id="todo-clear-done-btn" hidden>CLEAR DONE</button>
+            </div>
+
+            <ul class="todo-list" id="todo-list">
+              <!-- Populated dynamically -->
+            </ul>
+
+            <button
+              type="button"
+              class="todo-open-add-btn"
+              id="todo-open-add-btn"
+              aria-expanded="false"
+              aria-controls="todo-form"
+              aria-label="Add new to-do"
+              title="Add new to-do"
+            >+</button>
+
+            <form class="todo-form" id="todo-form" hidden>
               <div class="todo-input-row">
                 <input
                   type="text"
@@ -264,6 +287,7 @@
                   required
                 />
                 <button type="submit" class="btn-primary todo-add-btn">ADD</button>
+                <button type="button" class="btn-secondary todo-cancel-btn" id="todo-cancel-add-btn" aria-label="Cancel adding to-do" title="Close">✕</button>
               </div>
               <div class="todo-date-row">
                 <span class="todo-date-caption">TARGET:</span>
@@ -280,19 +304,6 @@
                 />
               </div>
             </form>
-
-            <div class="todo-toolbar">
-              <div class="todo-filters" id="todo-filters" role="tablist" aria-label="Filter to-dos">
-                <button type="button" class="todo-filter-btn is-active" data-todo-filter="all" role="tab" aria-selected="true">ALL</button>
-                <button type="button" class="todo-filter-btn" data-todo-filter="open" role="tab" aria-selected="false">OPEN</button>
-                <button type="button" class="todo-filter-btn" data-todo-filter="selected" role="tab" aria-selected="false">THIS DAY</button>
-              </div>
-              <button type="button" class="btn-text" id="todo-clear-done-btn" hidden>CLEAR DONE</button>
-            </div>
-
-            <ul class="todo-list" id="todo-list">
-              <!-- Populated dynamically -->
-            </ul>
           </div>
         </aside>
       </main>
