@@ -57,6 +57,8 @@
     importInput: document.getElementById('import-input'),
     noticeTicker: document.getElementById('notice-ticker'),
     noticeTickerTrack: document.getElementById('notice-ticker-track'),
+    workspaceSlideBar: document.getElementById('workspace-slide-bar'),
+    workspace: document.getElementById('workspace'),
     prevMonth: document.getElementById('prev-month'),
     nextMonth: document.getElementById('next-month'),
     todayBtn: document.getElementById('today-btn'),
@@ -679,8 +681,31 @@
     el.notesMeta.textContent = len + (len === 1 ? ' char' : ' chars');
   }
 
+  /* Mobile Horizontal Swipe / Slide Workspace */
+  function setActiveSlideIndicator(index) {
+    if (!el.workspaceSlideBar) return;
+    var btns = el.workspaceSlideBar.querySelectorAll('.slide-switch-btn');
+    btns.forEach(function (btn, idx) {
+      var active = idx === index;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function slideToWorkspacePanel(index) {
+    if (!el.workspace) return;
+    var panels = el.workspace.children;
+    if (!panels || !panels[index]) return;
+    var targetLeft = panels[index].offsetLeft - panels[0].offsetLeft;
+    el.workspace.scrollTo({
+      left: targetLeft,
+      behavior: 'smooth'
+    });
+    setActiveSlideIndicator(index);
+  }
+
   /* Minimal Reminders Page: Unified Tabbed List + On-Demand Add Form */
-  function setReminderFilter(filterName) {
+  function setReminderFilter(filterName, slideDirection) {
     state.remFilter = filterName;
     var tabs = el.remFilterTabs.querySelectorAll('.rem-filter-tab');
     tabs.forEach(function (tab) {
@@ -700,6 +725,14 @@
     }
 
     renderEventsPage();
+
+    if (slideDirection === 'next') {
+      el.eventsList.classList.remove('anim-prev');
+      triggerAnimClass(el.eventsList, 'anim-next');
+    } else if (slideDirection === 'prev') {
+      el.eventsList.classList.remove('anim-next');
+      triggerAnimClass(el.eventsList, 'anim-prev');
+    }
   }
 
   function openReminderForm() {
@@ -1419,8 +1452,60 @@
       var dateBadge = e.target.closest('[data-todo-date]');
       if (dateBadge) {
         selectDate(dateBadge.getAttribute('data-todo-date'), true);
+        if (global.innerWidth <= 960) {
+          slideToWorkspacePanel(0);
+        }
       }
     });
+
+    if (el.workspaceSlideBar && el.workspace) {
+      el.workspaceSlideBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('.slide-switch-btn');
+        if (!btn) return;
+        slideToWorkspacePanel(Number(btn.getAttribute('data-slide-index')) || 0);
+      });
+
+      var slideScrollRaf = null;
+      el.workspace.addEventListener('scroll', function () {
+        if (slideScrollRaf) return;
+        slideScrollRaf = global.requestAnimationFrame(function () {
+          slideScrollRaf = null;
+          var panels = el.workspace.children;
+          if (!panels || panels.length < 2) return;
+          var panel1Offset = panels[1].offsetLeft - panels[0].offsetLeft;
+          var midpoint = el.workspace.scrollLeft + el.workspace.clientWidth * 0.5;
+          var activeIdx = midpoint >= panel1Offset ? 1 : 0;
+          setActiveSlideIndicator(activeIdx);
+        });
+      }, { passive: true });
+    }
+
+    // Touch swipe left/right between Reminders filter tabs on mobile
+    var remTouchStartX = 0;
+    var remTouchStartY = 0;
+    var remOrder = ['ALL', 'EXAM', 'BIRTHDAY', 'IMPORTANT'];
+    el.viewReminders.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (e.target.closest('.rem-filter-tabs')) return;
+      remTouchStartX = e.touches[0].clientX;
+      remTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    el.viewReminders.addEventListener('touchend', function (e) {
+      if (!remTouchStartX || !e.changedTouches || e.changedTouches.length !== 1) return;
+      var dx = e.changedTouches[0].clientX - remTouchStartX;
+      var dy = e.changedTouches[0].clientY - remTouchStartY;
+      remTouchStartX = 0;
+      remTouchStartY = 0;
+
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      var currIdx = remOrder.indexOf(state.remFilter);
+      if (currIdx < 0) currIdx = 0;
+      var nextIdx = dx < 0 ? Math.min(currIdx + 1, remOrder.length - 1) : Math.max(currIdx - 1, 0);
+      if (nextIdx !== currIdx) {
+        setReminderFilter(remOrder[nextIdx], dx < 0 ? 'next' : 'prev');
+      }
+    }, { passive: true });
 
     el.remOpenAddBtn.addEventListener('click', openReminderForm);
     el.remCancelAddBtn.addEventListener('click', closeReminderForm);
@@ -1458,6 +1543,9 @@
       if (mainBtn) {
         switchView('calendar');
         selectDate(mainBtn.getAttribute('data-date'), true);
+        if (global.innerWidth <= 960) {
+          slideToWorkspacePanel(0);
+        }
       }
     });
 

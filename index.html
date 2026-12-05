@@ -115,7 +115,14 @@
         </div>
       </section>
 
-      <main class="workspace">
+      <!-- Mobile Left/Right Slide Switcher -->
+      <div class="workspace-slide-bar" id="workspace-slide-bar" aria-label="Swipe or switch panel">
+        <button type="button" class="slide-switch-btn is-active" data-slide-index="0" aria-pressed="true">CALENDAR</button>
+        <button type="button" class="slide-switch-btn" data-slide-index="1" aria-pressed="false">DAY &amp; TO-DO</button>
+        <span class="slide-swipe-hint" aria-hidden="true">⇄ SWIPE</span>
+      </div>
+
+      <main class="workspace" id="workspace">
         <!-- Left: Calendar View -->
         <section class="panel calendar-panel" aria-label="Activity Calendar">
           <div class="calendar-header">

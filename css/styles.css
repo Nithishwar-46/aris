@@ -469,6 +469,10 @@ button {
 }
 
 /* Main Workspace Layout */
+.workspace-slide-bar {
+  display: none;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
@@ -1572,6 +1576,14 @@ kbd {
   overflow-y: auto;
 }
 
+.events-list.anim-next {
+  animation: slideFromRight 0.2s var(--ease-out);
+}
+
+.events-list.anim-prev {
+  animation: slideFromLeft 0.2s var(--ease-out);
+}
+
 .event-item {
   display: flex;
   align-items: center;
@@ -1681,8 +1693,69 @@ input:focus-visible {
 
 /* Responsive */
 @media (max-width: 960px) {
+  .workspace-slide-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 5px;
+  }
+
+  .slide-switch-btn {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    transition: background-color 0.16s var(--ease-out), color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+  }
+
+  .slide-switch-btn.is-active {
+    background: var(--bg-active);
+    color: var(--text-inverse);
+    border-color: var(--border-strong);
+  }
+
+  .slide-swipe-hint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    padding: 0 8px 0 4px;
+    white-space: nowrap;
+  }
+
   .workspace {
-    grid-template-columns: 1fr;
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .workspace::-webkit-scrollbar {
+    display: none;
+  }
+
+  .workspace > .panel {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   .reminder-creator-fields {
@@ -1727,5 +1800,21 @@ input:focus-visible {
 
   .btn-label {
     display: none;
+  }
+
+  .rem-filter-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rem-filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rem-filter-tab {
+    flex-shrink: 0;
   }
 }
