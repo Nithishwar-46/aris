@@ -1327,73 +1327,91 @@ kbd {
   padding: 8px 0;
 }
 
-/* PAGE 2: SEPARATE REMINDERS PAGE (BIRTHDAYS, EXAMS & IMPORTANT DAYS) */
+/* PAGE 2: MINIMAL TABBED REMINDERS PAGE (BIRTHDAYS, EXAMS & IMPORTANT DAYS) */
 .reminders-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
 }
 
-.reminders-hero {
+.reminders-shell {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.reminders-hero-head {
+.reminders-bar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reminders-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .reminders-page-title {
-  margin: 4px 0 4px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-
-.reminders-page-sub {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
-  max-width: 680px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
-.reminders-stats-strip {
-  margin-bottom: 0;
-}
-
-.reminder-creator-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.slide-group-note-inline {
+.rem-next-pill {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
   color: var(--text-muted);
-  letter-spacing: 0.05em;
+}
+
+.rem-next-pill strong {
+  color: var(--text);
+}
+
+.reminders-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .reminder-creator-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  animation: detailFadeSlide 0.2s var(--ease-out);
+}
+
+.reminder-creator-form[hidden] {
+  display: none;
+}
+
+.reminder-creator-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .category-pills {
   display: inline-flex;
-  align-self: flex-start;
   border: 1px solid var(--border-strong);
-  background: var(--bg-subtle);
+  background: var(--bg);
 }
 
 .cat-pill {
-  padding: 7px 14px;
+  padding: 6px 12px;
   border: none;
   border-right: 1px solid var(--border);
   background: transparent;
@@ -1402,7 +1420,7 @@ kbd {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  transition: background-color 0.14s var(--ease-out), color 0.14s var(--ease-out);
+  transition: background-color 0.16s var(--ease-out), color 0.16s var(--ease-out);
 }
 
 .cat-pill:last-child {
@@ -1421,8 +1439,8 @@ kbd {
 
 .reminder-creator-fields {
   display: grid;
-  grid-template-columns: minmax(200px, 1.8fr) 165px auto auto;
-  gap: 10px;
+  grid-template-columns: minmax(180px, 1.8fr) 155px auto auto;
+  gap: 8px;
   align-items: center;
 }
 
@@ -1434,7 +1452,7 @@ kbd {
   color: var(--text);
   font-size: 13px;
   outline: none;
-  transition: border-color 0.14s var(--ease-out), background-color 0.14s var(--ease-out);
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
 }
 
 .field-input:focus {
@@ -1462,7 +1480,7 @@ kbd {
 }
 
 .btn-primary {
-  padding: 9px 16px;
+  padding: 8px 14px;
   border: 1px solid var(--border-strong);
   background: var(--bg-active);
   color: var(--text-inverse);
@@ -1470,7 +1488,7 @@ kbd {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  transition: opacity 0.14s var(--ease-out), transform 0.12s var(--ease-out);
+  transition: opacity 0.16s var(--ease-out), transform 0.12s var(--ease-out);
 }
 
 .btn-primary:hover {
@@ -1481,51 +1499,63 @@ kbd {
   transform: scale(0.98);
 }
 
-/* Three Separated Columns on Reminders Page */
-.reminders-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
+.btn-primary[hidden] {
+  display: none;
 }
 
-.reminder-column {
+/* Filter Bar & Unified List */
+.rem-filter-bar {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 280px;
-}
-
-.reminder-col-head {
-  display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
 }
 
-.reminder-col-title {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.rem-filter-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.reminder-col-desc {
-  margin: 3px 0 0;
-  font-size: 11px;
+.rem-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--bg);
   color: var(--text-muted);
-}
-
-.col-count-pill {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  padding: 2px 8px;
-  border: 1px solid var(--border-strong);
-  flex-shrink: 0;
+  letter-spacing: 0.07em;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out), color 0.16s var(--ease-out), transform 0.12s var(--ease-out);
+}
+
+.rem-filter-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.rem-filter-tab.is-active {
+  background: var(--bg-active);
+  color: var(--text-inverse);
+  border-color: var(--border-strong);
+}
+
+.rem-tab-count {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.rem-rule-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
 }
 
 .events-list {
@@ -1534,23 +1564,23 @@ kbd {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
-.events-list-tall {
-  max-height: 440px;
+.events-list-unified {
+  max-height: 520px;
   overflow-y: auto;
 }
 
 .event-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
   padding: 10px 12px;
-  transition: border-color 0.14s var(--ease-out), background-color 0.14s var(--ease-out), transform 0.14s var(--ease-out);
-  animation: pageEnter 0.2s var(--ease-out) both;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+  animation: detailFadeSlide 0.2s var(--ease-out) both;
 }
 
 .event-item:hover {
@@ -1651,8 +1681,7 @@ input:focus-visible {
 
 /* Responsive */
 @media (max-width: 960px) {
-  .workspace,
-  .reminders-columns {
+  .workspace {
     grid-template-columns: 1fr;
   }
 

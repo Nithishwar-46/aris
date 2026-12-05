@@ -310,52 +310,36 @@
       </main>
     </section>
 
-    <!-- PAGE 2: SEPARATE WHOLE PAGE FOR BIRTHDAYS, EXAM DAYS & IMPORTANT DAYS -->
+    <!-- PAGE 2: MINIMAL FOCUSED PAGE FOR BIRTHDAYS, EXAMS & IMPORTANT DAYS -->
     <section class="page-view" id="view-reminders" aria-label="Birthdays, Exams and Important Days Page" hidden>
       <div class="reminders-page">
-        <div class="panel reminders-hero">
-          <div class="reminders-hero-head">
-            <div>
-              <div class="detail-weekday">PERSONAL SCHEDULE</div>
-              <h2 class="reminders-page-title">BIRTHDAYS, EXAM DAYS &amp; IMPORTANT DATES</h2>
-              <p class="reminders-page-sub">
-                Add and manage your dates here. Upcoming birthdays (within 3 days) and important days (within 2 days) remind you on the Calendar page.
-              </p>
+        <div class="panel reminders-shell">
+          <div class="reminders-bar">
+            <div class="reminders-bar-left">
+              <h2 class="reminders-page-title">BIRTHDAYS &amp; EXAMS</h2>
+              <span class="rem-next-pill">NEXT: <strong id="rem-stat-next">—</strong></span>
             </div>
-            <button type="button" class="btn-secondary" id="back-to-calendar-btn">← BACK TO CALENDAR</button>
+
+            <div class="reminders-bar-actions">
+              <button
+                type="button"
+                class="btn-primary"
+                id="rem-open-add-btn"
+                aria-expanded="false"
+                aria-controls="event-form"
+              >+ ADD</button>
+              <button type="button" class="btn-secondary" id="back-to-calendar-btn">← CALENDAR</button>
+            </div>
           </div>
 
-          <div class="stats-strip reminders-stats-strip">
-            <div class="stat-item">
-              <span class="stat-value" id="rem-stat-exams">0</span>
-              <span class="stat-label">UPCOMING EXAMS</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value" id="rem-stat-birthdays">0</span>
-              <span class="stat-label">SAVED BIRTHDAYS</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value" id="rem-stat-important">0</span>
-              <span class="stat-label">IMPORTANT DAYS</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value" id="rem-stat-next">—</span>
-              <span class="stat-label">NEXT UP</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel reminder-creator-panel">
-          <div class="section-header-row">
-            <h3 class="section-title">ADD NEW ENTRY</h3>
-            <span class="slide-group-note-inline">Saved directly to your synced database</span>
-          </div>
-
-          <form class="reminder-creator-form" id="event-form">
-            <div class="category-pills" id="category-pills" role="radiogroup" aria-label="Entry kind">
-              <button type="button" class="cat-pill is-active" data-category="BIRTHDAY" aria-checked="true" role="radio">BIRTHDAY</button>
-              <button type="button" class="cat-pill" data-category="EXAM" aria-checked="false" role="radio">EXAM DAY</button>
-              <button type="button" class="cat-pill" data-category="IMPORTANT" aria-checked="false" role="radio">IMPORTANT DAY</button>
+          <form class="reminder-creator-form" id="event-form" hidden>
+            <div class="reminder-creator-top">
+              <div class="category-pills" id="category-pills" role="radiogroup" aria-label="Entry kind">
+                <button type="button" class="cat-pill is-active" data-category="BIRTHDAY" aria-checked="true" role="radio">BIRTHDAY</button>
+                <button type="button" class="cat-pill" data-category="EXAM" aria-checked="false" role="radio">EXAM</button>
+                <button type="button" class="cat-pill" data-category="IMPORTANT" aria-checked="false" role="radio">IMPORTANT</button>
+              </div>
+              <button type="button" class="btn-secondary todo-cancel-btn" id="rem-cancel-add-btn" aria-label="Close add form" title="Close">✕</button>
             </div>
             <input type="hidden" id="event-category-input" value="BIRTHDAY" />
 
@@ -364,7 +348,7 @@
                 type="text"
                 id="event-title-input"
                 class="field-input"
-                placeholder="e.g. Mom's Birthday, Physics Final, Project Demo..."
+                placeholder="Title (e.g. Mom's Birthday, Physics Exam...)"
                 maxlength="80"
                 required
               />
@@ -377,46 +361,35 @@
               />
               <label class="checkbox-label" id="event-repeat-label">
                 <input type="checkbox" id="event-repeat-input" />
-                <span>Repeat yearly</span>
+                <span>Yearly</span>
               </label>
-              <button type="submit" class="btn-primary">SAVE ENTRY</button>
+              <button type="submit" class="btn-primary">SAVE</button>
             </div>
           </form>
-        </div>
 
-        <div class="reminders-columns" id="slide-saved-groups">
-          <section class="panel reminder-column" aria-label="Exam Days">
-            <div class="reminder-col-head">
-              <div>
-                <h3 class="reminder-col-title">EXAM DAYS</h3>
-                <p class="reminder-col-desc">Shown in full · Auto-deleted after exam day</p>
-              </div>
-              <span class="col-count-pill" id="events-count-exam">0</span>
+          <div class="rem-filter-bar">
+            <div class="rem-filter-tabs" id="rem-filter-tabs" role="tablist" aria-label="Filter dates by category">
+              <button type="button" class="rem-filter-tab is-active" data-rem-filter="ALL" role="tab" aria-selected="true">
+                <span>ALL</span>
+                <span class="rem-tab-count" id="rem-count-all">0</span>
+              </button>
+              <button type="button" class="rem-filter-tab" data-rem-filter="EXAM" role="tab" aria-selected="false">
+                <span>EXAMS</span>
+                <span class="rem-tab-count" id="events-count-exam">0</span>
+              </button>
+              <button type="button" class="rem-filter-tab" data-rem-filter="BIRTHDAY" role="tab" aria-selected="false">
+                <span>BIRTHDAYS</span>
+                <span class="rem-tab-count" id="events-count-birthday">0</span>
+              </button>
+              <button type="button" class="rem-filter-tab" data-rem-filter="IMPORTANT" role="tab" aria-selected="false">
+                <span>IMPORTANT</span>
+                <span class="rem-tab-count" id="events-count-important">0</span>
+              </button>
             </div>
-            <ul class="events-list events-list-tall" id="events-list-exam"></ul>
-          </section>
+            <span class="rem-rule-hint" id="rem-rule-hint">Sorted by soonest · Exams auto-clear after date</span>
+          </div>
 
-          <section class="panel reminder-column" aria-label="Birthdays">
-            <div class="reminder-col-head">
-              <div>
-                <h3 class="reminder-col-title">BIRTHDAYS</h3>
-                <p class="reminder-col-desc">Always saved · Nearest reminded 3d before on Calendar</p>
-              </div>
-              <span class="col-count-pill" id="events-count-birthday">0</span>
-            </div>
-            <ul class="events-list events-list-tall" id="events-list-birthday"></ul>
-          </section>
-
-          <section class="panel reminder-column" aria-label="Important Days">
-            <div class="reminder-col-head">
-              <div>
-                <h3 class="reminder-col-title">IMPORTANT DAYS</h3>
-                <p class="reminder-col-desc">Reminded 2 days before on Calendar</p>
-              </div>
-              <span class="col-count-pill" id="events-count-important">0</span>
-            </div>
-            <ul class="events-list events-list-tall" id="events-list-important"></ul>
-          </section>
+          <ul class="events-list events-list-unified" id="events-list"></ul>
         </div>
       </div>
     </section>

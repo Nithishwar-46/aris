@@ -34,6 +34,7 @@
     todos: [],   // [ { id, text, done, dueDate, createdAt, updatedAt } ]
     todoFilter: 'all', // 'all' | 'open' | 'selected'
     todoPreset: 'none', // 'none' | 'tomorrow' | 'selected' | 'custom'
+    remFilter: 'ALL', // 'ALL' | 'EXAM' | 'BIRTHDAY' | 'IMPORTANT'
     saveTimer: null,
     isDirty: false,
     userTouchedRepeat: false,
@@ -88,10 +89,12 @@
     todoFilters: document.getElementById('todo-filters'),
     todoClearDoneBtn: document.getElementById('todo-clear-done-btn'),
     todoList: document.getElementById('todo-list'),
-    remStatExams: document.getElementById('rem-stat-exams'),
-    remStatBirthdays: document.getElementById('rem-stat-birthdays'),
-    remStatImportant: document.getElementById('rem-stat-important'),
     remStatNext: document.getElementById('rem-stat-next'),
+    remOpenAddBtn: document.getElementById('rem-open-add-btn'),
+    remCancelAddBtn: document.getElementById('rem-cancel-add-btn'),
+    remFilterTabs: document.getElementById('rem-filter-tabs'),
+    remCountAll: document.getElementById('rem-count-all'),
+    remRuleHint: document.getElementById('rem-rule-hint'),
     categoryPills: document.getElementById('category-pills'),
     eventForm: document.getElementById('event-form'),
     eventTitleInput: document.getElementById('event-title-input'),
@@ -99,12 +102,9 @@
     eventDateInput: document.getElementById('event-date-input'),
     eventRepeatInput: document.getElementById('event-repeat-input'),
     eventRepeatLabel: document.getElementById('event-repeat-label'),
-    slideSavedGroups: document.getElementById('slide-saved-groups'),
-    eventsListBirthday: document.getElementById('events-list-birthday'),
+    eventsList: document.getElementById('events-list'),
     eventsCountBirthday: document.getElementById('events-count-birthday'),
-    eventsListExam: document.getElementById('events-list-exam'),
     eventsCountExam: document.getElementById('events-count-exam'),
-    eventsListImportant: document.getElementById('events-list-important'),
     eventsCountImportant: document.getElementById('events-count-important')
   };
 
@@ -679,18 +679,78 @@
     el.notesMeta.textContent = len + (len === 1 ? ' char' : ' chars');
   }
 
-  /* Separate Reminders Page: Separated Lists & Summary Stats */
-  function renderCategoryList(listEl, countEl, items, emptyText) {
-    countEl.textContent = String(items.length);
-    listEl.innerHTML = '';
+  /* Minimal Reminders Page: Unified Tabbed List + On-Demand Add Form */
+  function setReminderFilter(filterName) {
+    state.remFilter = filterName;
+    var tabs = el.remFilterTabs.querySelectorAll('.rem-filter-tab');
+    tabs.forEach(function (tab) {
+      var active = tab.getAttribute('data-rem-filter') === filterName;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
 
-    if (items.length === 0) {
-      var emptyLi = document.createElement('li');
-      emptyLi.className = 'recent-empty';
-      emptyLi.textContent = emptyText;
-      listEl.appendChild(emptyLi);
-      return;
+    if (filterName === 'EXAM') {
+      el.remRuleHint.textContent = 'Auto-deleted after exam day passes';
+    } else if (filterName === 'BIRTHDAY') {
+      el.remRuleHint.textContent = 'Always saved · Nearest reminded 3d before on Calendar';
+    } else if (filterName === 'IMPORTANT') {
+      el.remRuleHint.textContent = 'Reminded 2 days before on Calendar';
+    } else {
+      el.remRuleHint.textContent = 'Sorted by soonest · Exams auto-clear after date';
     }
+
+    renderEventsPage();
+  }
+
+  function openReminderForm() {
+    if (state.remFilter === 'EXAM' || state.remFilter === 'BIRTHDAY' || state.remFilter === 'IMPORTANT') {
+      selectCategoryPill(state.remFilter);
+    }
+    el.eventDateInput.value = state.selectedDate;
+    el.eventForm.hidden = false;
+    el.remOpenAddBtn.hidden = true;
+    el.remOpenAddBtn.setAttribute('aria-expanded', 'true');
+    el.eventTitleInput.focus();
+  }
+
+  function closeReminderForm() {
+    el.eventForm.hidden = true;
+    el.remOpenAddBtn.hidden = false;
+    el.remOpenAddBtn.setAttribute('aria-expanded', 'false');
+    el.eventTitleInput.value = '';
+  }
+
+  function renderEventsPage() {
+    state.todayKey = toDateKey(new Date());
+    var counts = {
+      BIRTHDAY: 0,
+      EXAM: 0,
+      IMPORTANT: 0
+    };
+    var nearestDays = null;
+    var items = [];
+
+    state.events.forEach(function (evt) {
+      var nextDate = getNextOccurrenceDate(evt, state.todayKey);
+      var daysLeft = diffDays(state.todayKey, nextDate);
+      if (daysLeft >= 0 && (nearestDays === null || daysLeft < nearestDays)) {
+        nearestDays = daysLeft;
+      }
+
+      if (counts[evt.category] !== undefined) {
+        counts[evt.category] += 1;
+      } else {
+        counts.IMPORTANT += 1;
+      }
+
+      if (state.remFilter === 'ALL' || evt.category === state.remFilter) {
+        items.push({
+          event: evt,
+          nextDate: nextDate,
+          daysLeft: daysLeft
+        });
+      }
+    });
 
     items.sort(function (a, b) {
       var aUpcoming = a.daysLeft >= 0;
@@ -700,71 +760,38 @@
       return b.daysLeft - a.daysLeft;
     });
 
-    var fragment = document.createDocumentFragment();
-    items.forEach(function (item) {
-      var evt = item.event;
-      var isAlert =
-        item.daysLeft >= 0 &&
-        (evt.category === 'EXAM' ||
-          (evt.category === 'BIRTHDAY' && item.daysLeft <= 3) ||
-          (evt.category === 'IMPORTANT' && item.daysLeft <= 2));
-
-      fragment.appendChild(createEventListItem(item, isAlert));
-    });
-
-    listEl.appendChild(fragment);
-  }
-
-  function renderEventsPage() {
-    state.todayKey = toDateKey(new Date());
-    var buckets = {
-      BIRTHDAY: [],
-      EXAM: [],
-      IMPORTANT: []
-    };
-    var nearestDays = null;
-
-    state.events.forEach(function (evt) {
-      var nextDate = getNextOccurrenceDate(evt, state.todayKey);
-      var daysLeft = diffDays(state.todayKey, nextDate);
-      if (daysLeft >= 0 && (nearestDays === null || daysLeft < nearestDays)) {
-        nearestDays = daysLeft;
-      }
-
-      var item = {
-        event: evt,
-        nextDate: nextDate,
-        daysLeft: daysLeft
-      };
-      if (buckets[evt.category]) {
-        buckets[evt.category].push(item);
+    el.eventsList.innerHTML = '';
+    if (items.length === 0) {
+      var emptyLi = document.createElement('li');
+      emptyLi.className = 'recent-empty';
+      if (state.remFilter === 'EXAM') {
+        emptyLi.textContent = 'No upcoming exam days.';
+      } else if (state.remFilter === 'BIRTHDAY') {
+        emptyLi.textContent = 'No birthdays saved yet.';
+      } else if (state.remFilter === 'IMPORTANT') {
+        emptyLi.textContent = 'No important days saved yet.';
       } else {
-        buckets.IMPORTANT.push(item);
+        emptyLi.textContent = 'No dates saved yet. Click + ADD to create one.';
       }
-    });
+      el.eventsList.appendChild(emptyLi);
+    } else {
+      var fragment = document.createDocumentFragment();
+      items.forEach(function (item) {
+        var evt = item.event;
+        var isAlert =
+          item.daysLeft >= 0 &&
+          (evt.category === 'EXAM' ||
+            (evt.category === 'BIRTHDAY' && item.daysLeft <= 3) ||
+            (evt.category === 'IMPORTANT' && item.daysLeft <= 2));
+        fragment.appendChild(createEventListItem(item, isAlert));
+      });
+      el.eventsList.appendChild(fragment);
+    }
 
-    renderCategoryList(
-      el.eventsListExam,
-      el.eventsCountExam,
-      buckets.EXAM,
-      'No upcoming exam days.'
-    );
-    renderCategoryList(
-      el.eventsListBirthday,
-      el.eventsCountBirthday,
-      buckets.BIRTHDAY,
-      'No birthdays saved.'
-    );
-    renderCategoryList(
-      el.eventsListImportant,
-      el.eventsCountImportant,
-      buckets.IMPORTANT,
-      'No important days saved.'
-    );
-
-    el.remStatExams.textContent = String(buckets.EXAM.length);
-    el.remStatBirthdays.textContent = String(buckets.BIRTHDAY.length);
-    el.remStatImportant.textContent = String(buckets.IMPORTANT.length);
+    el.remCountAll.textContent = String(state.events.length);
+    el.eventsCountExam.textContent = String(counts.EXAM);
+    el.eventsCountBirthday.textContent = String(counts.BIRTHDAY);
+    el.eventsCountImportant.textContent = String(counts.IMPORTANT);
     el.remStatNext.textContent =
       nearestDays === null ? '—' : (nearestDays === 0 ? 'TODAY' : nearestDays + 'D');
 
@@ -1171,7 +1198,7 @@
       });
       state.events.push(saved);
       await cleanupExpiredExams();
-      el.eventTitleInput.value = '';
+      closeReminderForm();
       state.userTouchedRepeat = false;
       syncDefaultRepeat();
       renderNoticeTicker();
@@ -1395,6 +1422,21 @@
       }
     });
 
+    el.remOpenAddBtn.addEventListener('click', openReminderForm);
+    el.remCancelAddBtn.addEventListener('click', closeReminderForm);
+    el.eventForm.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeReminderForm();
+      }
+    });
+
+    el.remFilterTabs.addEventListener('click', function (e) {
+      var tab = e.target.closest('.rem-filter-tab');
+      if (!tab) return;
+      setReminderFilter(tab.getAttribute('data-rem-filter'));
+    });
+
     el.categoryPills.addEventListener('click', function (e) {
       var pill = e.target.closest('.cat-pill');
       if (!pill) return;
@@ -1406,7 +1448,7 @@
     });
     el.eventForm.addEventListener('submit', handleAddEvent);
 
-    el.slideSavedGroups.addEventListener('click', function (e) {
+    el.eventsList.addEventListener('click', function (e) {
       var delBtn = e.target.closest('.event-delete-btn');
       if (delBtn) {
         handleDeleteEvent(delBtn.getAttribute('data-delete-id'));
