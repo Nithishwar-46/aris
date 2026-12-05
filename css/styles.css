@@ -1,7 +1,8 @@
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --bg-subtle: #fafafa;
+  --bg: #ececef;
+  --panel-bg: rgba(255, 255, 255, 0.88);
+  --bg-subtle: rgba(250, 250, 250, 0.92);
   --bg-hover: #f2f2f2;
   --bg-active: #000000;
   --text: #0a0a0a;
@@ -10,8 +11,8 @@
   --border: #d9d9d9;
   --border-strong: #0a0a0a;
   --x-stroke: #000000;
-  --empty-cell: #ffffff;
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  --empty-cell: rgba(255, 255, 255, 0.92);
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
@@ -19,8 +20,9 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #080808;
-  --bg-subtle: #111111;
+  --bg: #070707;
+  --panel-bg: rgba(12, 12, 12, 0.82);
+  --bg-subtle: rgba(20, 20, 20, 0.9);
   --bg-hover: #1b1b1b;
   --bg-active: #ffffff;
   --text: #f5f5f5;
@@ -29,8 +31,8 @@
   --border: #262626;
   --border-strong: #f5f5f5;
   --x-stroke: #ffffff;
-  --empty-cell: #080808;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+  --empty-cell: rgba(12, 12, 12, 0.9);
+  --shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
 }
 
 *,
@@ -49,7 +51,8 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+  transition: background-color 0.28s var(--ease-out), color 0.28s var(--ease-out);
+  overflow-x: hidden;
 }
 
 button,
@@ -117,6 +120,20 @@ button {
   }
 }
 
+@keyframes checkPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes arisTicker {
   0% {
     transform: translateX(0);
@@ -126,7 +143,23 @@ button {
   }
 }
 
+/* Blurred Looping Interconnected Dot-Lattice Background */
+.bg-lattice {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(2.6px);
+  transform: scale(1.04);
+  opacity: 0.92;
+  transition: opacity 0.35s var(--ease-out);
+}
+
 .app-shell {
+  position: relative;
+  z-index: 1;
   max-width: 1220px;
   margin: 0 auto;
   padding: 20px 24px 44px;
@@ -330,7 +363,7 @@ button {
 }
 
 .page-view.is-active {
-  animation: pageEnter 0.26s var(--ease-out) both;
+  animation: pageEnter 0.3s var(--ease-out) both;
 }
 
 /* Slim Moving/Sliding Notification Bar on Main Calendar Page */
@@ -445,10 +478,12 @@ button {
 
 .panel {
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--panel-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   padding: 20px;
   box-shadow: var(--shadow);
-  transition: border-color 0.16s var(--ease-out), background-color 0.2s var(--ease-out);
+  transition: border-color 0.2s var(--ease-out), background-color 0.28s var(--ease-out), box-shadow 0.22s var(--ease-out);
 }
 
 /* Calendar Header */
@@ -568,7 +603,7 @@ button {
   flex-direction: column;
   justify-content: space-between;
   text-align: left;
-  transition: border-color 0.14s var(--ease-out), background-color 0.14s var(--ease-out), transform 0.14s var(--ease-out);
+  transition: border-color 0.18s var(--ease-out), background-color 0.18s var(--ease-out), transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
   user-select: none;
 }
 
@@ -1201,6 +1236,10 @@ kbd {
 
 .todo-item.is-done .todo-check-btn {
   background: var(--bg-active);
+}
+
+.todo-item.is-done .todo-check-btn svg {
+  animation: checkPop 0.22s var(--ease-out);
 }
 
 .todo-item-body {

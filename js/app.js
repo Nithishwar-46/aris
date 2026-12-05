@@ -255,6 +255,7 @@
 
     el.viewCalendar.classList.toggle('is-active', showCalendar);
     el.viewReminders.classList.toggle('is-active', !showCalendar);
+    triggerAnimClass(showCalendar ? el.viewCalendar : el.viewReminders, 'is-active');
 
     el.navCalendarBtn.classList.toggle('is-active', showCalendar);
     el.navRemindersBtn.classList.toggle('is-active', !showCalendar);
