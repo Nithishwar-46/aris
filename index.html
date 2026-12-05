@@ -246,6 +246,55 @@
             </div>
           </div>
 
+          <!-- Separate To-Do Note Set -->
+          <div class="todo-section" aria-label="To-Do Notes">
+            <div class="section-header-row">
+              <h3 class="section-title">TO-DO NOTES</h3>
+              <span class="save-indicator" id="todo-summary">0 OPEN</span>
+            </div>
+
+            <form class="todo-form" id="todo-form">
+              <div class="todo-input-row">
+                <input
+                  type="text"
+                  id="todo-text-input"
+                  class="field-input todo-text-input"
+                  placeholder="Add a to-do (e.g. Tomorrow's job, task...)"
+                  maxlength="200"
+                  required
+                />
+                <button type="submit" class="btn-primary todo-add-btn">ADD</button>
+              </div>
+              <div class="todo-date-row">
+                <span class="todo-date-caption">TARGET:</span>
+                <div class="todo-presets" id="todo-presets">
+                  <button type="button" class="todo-chip is-active" data-todo-preset="none">ANYTIME</button>
+                  <button type="button" class="todo-chip" data-todo-preset="tomorrow">TOMORROW</button>
+                  <button type="button" class="todo-chip" data-todo-preset="selected">SELECTED</button>
+                </div>
+                <input
+                  type="date"
+                  id="todo-date-input"
+                  class="field-input todo-date-input"
+                  aria-label="Optional target date for to-do"
+                />
+              </div>
+            </form>
+
+            <div class="todo-toolbar">
+              <div class="todo-filters" id="todo-filters" role="tablist" aria-label="Filter to-dos">
+                <button type="button" class="todo-filter-btn is-active" data-todo-filter="all" role="tab" aria-selected="true">ALL</button>
+                <button type="button" class="todo-filter-btn" data-todo-filter="open" role="tab" aria-selected="false">OPEN</button>
+                <button type="button" class="todo-filter-btn" data-todo-filter="selected" role="tab" aria-selected="false">THIS DAY</button>
+              </div>
+              <button type="button" class="btn-text" id="todo-clear-done-btn" hidden>CLEAR DONE</button>
+            </div>
+
+            <ul class="todo-list" id="todo-list">
+              <!-- Populated dynamically -->
+            </ul>
+          </div>
+
           <div class="recent-notes-section">
             <div class="section-header-row">
               <h3 class="section-title">RECENT ACTIVITY &amp; NOTES</h3>

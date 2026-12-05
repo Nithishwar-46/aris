@@ -31,6 +31,9 @@
     selectedDate: toDateKey(new Date()),
     entries: {}, // { "YYYY-MM-DD": { date, completed, note, updatedAt } }
     events: [],  // [ { id, title, date, category, repeatYearly, createdAt } ]
+    todos: [],   // [ { id, text, done, dueDate, createdAt, updatedAt } ]
+    todoFilter: 'all', // 'all' | 'open' | 'selected'
+    todoPreset: 'none', // 'none' | 'tomorrow' | 'selected' | 'custom'
     saveTimer: null,
     isDirty: false,
     userTouchedRepeat: false,
@@ -75,6 +78,14 @@
     saveIndicator: document.getElementById('save-indicator'),
     notesMeta: document.getElementById('notes-meta'),
     clearDayBtn: document.getElementById('clear-day-btn'),
+    todoSummary: document.getElementById('todo-summary'),
+    todoForm: document.getElementById('todo-form'),
+    todoTextInput: document.getElementById('todo-text-input'),
+    todoPresets: document.getElementById('todo-presets'),
+    todoDateInput: document.getElementById('todo-date-input'),
+    todoFilters: document.getElementById('todo-filters'),
+    todoClearDoneBtn: document.getElementById('todo-clear-done-btn'),
+    todoList: document.getElementById('todo-list'),
     remStatExams: document.getElementById('rem-stat-exams'),
     remStatBirthdays: document.getElementById('rem-stat-birthdays'),
     remStatImportant: document.getElementById('rem-stat-important'),
@@ -214,6 +225,22 @@
 
     svg.appendChild(l1);
     svg.appendChild(l2);
+    return svg;
+  }
+
+  function createCheckSvg() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '3');
+    svg.setAttribute('stroke-linecap', 'square');
+
+    var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute('points', '4 12 9 17 20 6');
+    svg.appendChild(poly);
     return svg;
   }
 
@@ -638,6 +665,9 @@
     updateNoteMeta(el.dailyNote.value);
     el.saveIndicator.textContent = 'SAVED';
     el.eventDateInput.value = dateKey;
+    if (state.todoPreset === 'selected') {
+      el.todoDateInput.value = dateKey;
+    }
 
     if (animateSwitch) {
       triggerAnimClass(el.detailBody, 'anim-switch');
@@ -803,6 +833,220 @@
     el.statTotal.textContent = String(totalCount);
   }
 
+  /* Separate To-Do Notes Rendering & Actions */
+  function syncTodoPresetUI(preset) {
+    state.todayKey = toDateKey(new Date());
+    state.todoPreset = preset;
+
+    if (preset === 'none') {
+      el.todoDateInput.value = '';
+    } else if (preset === 'tomorrow') {
+      el.todoDateInput.value = addDays(state.todayKey, 1);
+    } else if (preset === 'selected') {
+      el.todoDateInput.value = state.selectedDate;
+    }
+
+    var chips = el.todoPresets.querySelectorAll('.todo-chip');
+    chips.forEach(function (chip) {
+      chip.classList.toggle('is-active', chip.getAttribute('data-todo-preset') === preset);
+    });
+  }
+
+  function setTodoFilter(filterName) {
+    state.todoFilter = filterName;
+    var buttons = el.todoFilters.querySelectorAll('.todo-filter-btn');
+    buttons.forEach(function (btn) {
+      var active = btn.getAttribute('data-todo-filter') === filterName;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    renderTodos();
+  }
+
+  function formatTodoDateTag(dueDate) {
+    var daysLeft = diffDays(state.todayKey, dueDate);
+    if (daysLeft === 0) return { label: 'TODAY · ' + dueDate, soon: true };
+    if (daysLeft === 1) return { label: 'TOMORROW · ' + dueDate, soon: true };
+    if (daysLeft < 0) return { label: 'OVERDUE · ' + dueDate, soon: true };
+    return { label: dueDate, soon: false };
+  }
+
+  function renderTodos() {
+    state.todayKey = toDateKey(new Date());
+    var openCount = 0;
+    var doneCount = 0;
+
+    state.todos.forEach(function (todo) {
+      if (todo.done) doneCount += 1;
+      else openCount += 1;
+    });
+
+    el.todoSummary.textContent =
+      openCount + ' OPEN' + (doneCount > 0 ? ' · ' + doneCount + ' DONE' : '');
+    el.todoClearDoneBtn.hidden = doneCount === 0;
+
+    var filtered = state.todos.filter(function (todo) {
+      if (state.todoFilter === 'open') return !todo.done;
+      if (state.todoFilter === 'selected') return todo.dueDate === state.selectedDate;
+      return true;
+    });
+
+    filtered.sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) {
+        return a.dueDate < b.dueDate ? -1 : 1;
+      }
+      if (Boolean(a.dueDate) !== Boolean(b.dueDate)) {
+        return a.dueDate ? -1 : 1;
+      }
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+
+    el.todoList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      var emptyLi = document.createElement('li');
+      emptyLi.className = 'recent-empty';
+      if (state.todoFilter === 'selected') {
+        emptyLi.textContent = 'No to-dos scheduled for ' + state.selectedDate + '.';
+      } else if (state.todoFilter === 'open') {
+        emptyLi.textContent = 'All to-dos are completed.';
+      } else {
+        emptyLi.textContent = 'No to-dos yet. Add one for tomorrow or anytime.';
+      }
+      el.todoList.appendChild(emptyLi);
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+    filtered.forEach(function (todo) {
+      var li = document.createElement('li');
+      li.className = 'todo-item';
+      if (todo.done) li.classList.add('is-done');
+      if (todo.dueDate && todo.dueDate === state.selectedDate) {
+        li.classList.add('is-selected-date');
+      }
+
+      var checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'todo-check-btn';
+      checkBtn.setAttribute('data-todo-toggle', todo.id);
+      checkBtn.setAttribute('aria-pressed', todo.done ? 'true' : 'false');
+      checkBtn.setAttribute('aria-label', (todo.done ? 'Unmark ' : 'Complete ') + todo.text);
+      if (todo.done) {
+        checkBtn.appendChild(createCheckSvg());
+      }
+
+      var body = document.createElement('div');
+      body.className = 'todo-item-body';
+
+      var textEl = document.createElement('div');
+      textEl.className = 'todo-item-text';
+      textEl.textContent = todo.text;
+      body.appendChild(textEl);
+
+      if (todo.dueDate) {
+        var meta = document.createElement('div');
+        meta.className = 'todo-item-meta';
+        var tagInfo = formatTodoDateTag(todo.dueDate);
+        var dateBtn = document.createElement('button');
+        dateBtn.type = 'button';
+        dateBtn.className = 'todo-date-badge' + (tagInfo.soon && !todo.done ? ' is-soon' : '');
+        dateBtn.setAttribute('data-todo-date', todo.dueDate);
+        dateBtn.title = 'Jump to ' + todo.dueDate;
+        dateBtn.textContent = tagInfo.label;
+        meta.appendChild(dateBtn);
+        body.appendChild(meta);
+      }
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'todo-delete-btn';
+      delBtn.setAttribute('data-todo-delete', todo.id);
+      delBtn.setAttribute('aria-label', 'Delete to-do: ' + todo.text);
+      delBtn.title = 'Delete to-do';
+      delBtn.textContent = 'DEL';
+
+      li.appendChild(checkBtn);
+      li.appendChild(body);
+      li.appendChild(delBtn);
+      fragment.appendChild(li);
+    });
+
+    el.todoList.appendChild(fragment);
+  }
+
+  async function handleAddTodo(e) {
+    e.preventDefault();
+    var text = el.todoTextInput.value.trim();
+    if (!text) return;
+
+    var dueDate = el.todoDateInput.value || '';
+    try {
+      var saved = await Storage.saveTodo({
+        text: text,
+        done: false,
+        dueDate: dueDate
+      });
+      state.todos.unshift(saved);
+      el.todoTextInput.value = '';
+      renderTodos();
+      setSyncStatus(true);
+    } catch (err) {
+      console.error('Failed to save to-do:', err);
+      setSyncStatus(false, err && err.message);
+      global.alert('Could not save to-do: ' + (err && err.message ? err.message : 'Server error'));
+    }
+  }
+
+  async function handleToggleTodo(todoId) {
+    var idx = state.todos.findIndex(function (item) { return item.id === todoId; });
+    if (idx < 0) return;
+
+    var current = state.todos[idx];
+    var nextTodo = Object.assign({}, current, {
+      done: !current.done,
+      updatedAt: new Date().toISOString()
+    });
+    state.todos[idx] = nextTodo;
+    renderTodos();
+
+    try {
+      var saved = await Storage.saveTodo(nextTodo);
+      state.todos[idx] = saved;
+      setSyncStatus(true);
+    } catch (err) {
+      state.todos[idx] = current;
+      renderTodos();
+      console.error('Failed to update to-do:', err);
+      setSyncStatus(false, err && err.message);
+    }
+  }
+
+  async function handleDeleteTodo(todoId) {
+    try {
+      await Storage.deleteTodo(todoId);
+      state.todos = state.todos.filter(function (item) { return item.id !== todoId; });
+      renderTodos();
+      setSyncStatus(true);
+    } catch (err) {
+      console.error('Failed to delete to-do:', err);
+      setSyncStatus(false, err && err.message);
+    }
+  }
+
+  async function handleClearDoneTodos() {
+    try {
+      await Storage.clearCompletedTodos();
+      state.todos = state.todos.filter(function (item) { return !item.done; });
+      renderTodos();
+      setSyncStatus(true);
+    } catch (err) {
+      console.error('Failed to clear completed to-dos:', err);
+      setSyncStatus(false, err && err.message);
+    }
+  }
+
   /* Recent Entries */
   function renderRecentEntries() {
     var keys = Object.keys(state.entries)
@@ -878,6 +1122,7 @@
     renderCalendar();
     renderStats();
     renderDetailPanel(true);
+    renderTodos();
   }
 
   function toggleDateCompletion(dateKey) {
@@ -1027,7 +1272,8 @@
     var payload = {
       exportedAt: new Date().toISOString(),
       days: state.entries,
-      events: state.events
+      events: state.events,
+      todos: state.todos
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1049,12 +1295,14 @@
       await Storage.importAll(parsed);
       state.entries = await Storage.getAllDays();
       state.events = await Storage.getAllEvents();
+      state.todos = await Storage.getAllTodos();
       await cleanupExpiredExams();
       renderNoticeTicker();
       renderEventsPage();
       renderCalendar();
       renderStats();
       renderDetailPanel(false);
+      renderTodos();
       renderRecentEntries();
       el.saveIndicator.textContent = 'IMPORTED';
       setSyncStatus(true);
@@ -1148,6 +1396,47 @@
       });
     });
 
+    el.todoForm.addEventListener('submit', handleAddTodo);
+
+    el.todoPresets.addEventListener('click', function (e) {
+      var chip = e.target.closest('.todo-chip');
+      if (!chip) return;
+      syncTodoPresetUI(chip.getAttribute('data-todo-preset'));
+    });
+
+    el.todoDateInput.addEventListener('change', function () {
+      if (!el.todoDateInput.value) {
+        syncTodoPresetUI('none');
+      } else {
+        syncTodoPresetUI('custom');
+      }
+    });
+
+    el.todoFilters.addEventListener('click', function (e) {
+      var btn = e.target.closest('.todo-filter-btn');
+      if (!btn) return;
+      setTodoFilter(btn.getAttribute('data-todo-filter'));
+    });
+
+    el.todoClearDoneBtn.addEventListener('click', handleClearDoneTodos);
+
+    el.todoList.addEventListener('click', function (e) {
+      var toggleBtn = e.target.closest('[data-todo-toggle]');
+      if (toggleBtn) {
+        handleToggleTodo(toggleBtn.getAttribute('data-todo-toggle'));
+        return;
+      }
+      var delBtn = e.target.closest('[data-todo-delete]');
+      if (delBtn) {
+        handleDeleteTodo(delBtn.getAttribute('data-todo-delete'));
+        return;
+      }
+      var dateBadge = e.target.closest('[data-todo-date]');
+      if (dateBadge) {
+        selectDate(dateBadge.getAttribute('data-todo-date'), true);
+      }
+    });
+
     el.categoryPills.addEventListener('click', function (e) {
       var pill = e.target.closest('.cat-pill');
       if (!pill) return;
@@ -1229,10 +1518,12 @@
     try {
       var results = await Promise.all([
         Storage.getAllDays(),
-        Storage.getAllEvents()
+        Storage.getAllEvents(),
+        Storage.getAllTodos()
       ]);
       state.entries = results[0] || {};
       state.events = results[1] || [];
+      state.todos = results[2] || [];
       await cleanupExpiredExams();
       setSyncStatus(true);
     } catch (err) {
@@ -1240,6 +1531,7 @@
       setSyncStatus(false, err && err.message);
       state.entries = {};
       state.events = [];
+      state.todos = [];
     }
 
     renderNoticeTicker();
@@ -1247,6 +1539,7 @@
     renderCalendar();
     renderStats();
     renderDetailPanel(false);
+    renderTodos();
     renderRecentEntries();
   }
 

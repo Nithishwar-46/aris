@@ -10,6 +10,7 @@
     mode: 'auto', // 'auto' | 'local' | 'server'
     daysStorageKey: 'aris_daily_activity',
     eventsStorageKey: 'aris_important_events',
+    todosStorageKey: 'aris_todos',
     legacyDaysKey: 'mono_daily_activity_v1',
     apiKeyStorageKey: 'aris_api_key',
     serverBaseUrl: '/api'
@@ -49,6 +50,24 @@
       category: category,
       repeatYearly: Boolean(raw.repeatYearly),
       createdAt: raw.createdAt || new Date().toISOString()
+    };
+  }
+
+  function normalizeTodo(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var text = typeof raw.text === 'string' ? raw.text.trim().slice(0, 200) : '';
+    if (!text) return null;
+    var dueDate = typeof raw.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dueDate)
+      ? raw.dueDate
+      : '';
+    var now = new Date().toISOString();
+    return {
+      id: raw.id || ('todo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+      text: text,
+      done: Boolean(raw.done),
+      dueDate: dueDate,
+      createdAt: raw.createdAt || now,
+      updatedAt: raw.updatedAt || now
     };
   }
 
@@ -144,6 +163,42 @@
       return true;
     },
 
+    getAllTodos: async function () {
+      var list = this._readJsonSync(STORAGE_CONFIG.todosStorageKey, []);
+      if (!Array.isArray(list)) return [];
+      return list.map(normalizeTodo).filter(Boolean);
+    },
+
+    saveTodo: async function (rawTodo) {
+      var todo = normalizeTodo(rawTodo);
+      if (!todo) throw new Error('Invalid to-do data.');
+      todo.updatedAt = new Date().toISOString();
+
+      var list = await this.getAllTodos();
+      var idx = list.findIndex(function (item) { return item.id === todo.id; });
+      if (idx >= 0) {
+        list[idx] = todo;
+      } else {
+        list.unshift(todo);
+      }
+      this._writeJsonSync(STORAGE_CONFIG.todosStorageKey, list);
+      return todo;
+    },
+
+    deleteTodo: async function (todoId) {
+      var list = await this.getAllTodos();
+      var next = list.filter(function (item) { return item.id !== todoId; });
+      this._writeJsonSync(STORAGE_CONFIG.todosStorageKey, next);
+      return true;
+    },
+
+    clearCompletedTodos: async function () {
+      var list = await this.getAllTodos();
+      var next = list.filter(function (item) { return !item.done; });
+      this._writeJsonSync(STORAGE_CONFIG.todosStorageKey, next);
+      return true;
+    },
+
     importAll: async function (payload) {
       if (!payload || typeof payload !== 'object') {
         throw new Error('Invalid backup format.');
@@ -163,6 +218,11 @@
       if (Array.isArray(payload.events)) {
         var sanitizedEvents = payload.events.map(normalizeEvent).filter(Boolean);
         this._writeJsonSync(STORAGE_CONFIG.eventsStorageKey, sanitizedEvents);
+      }
+
+      if (Array.isArray(payload.todos)) {
+        var sanitizedTodos = payload.todos.map(normalizeTodo).filter(Boolean);
+        this._writeJsonSync(STORAGE_CONFIG.todosStorageKey, sanitizedTodos);
       }
 
       return true;
@@ -284,6 +344,32 @@
       return true;
     },
 
+    getAllTodos: async function () {
+      var list = await this._request('/todos', { method: 'GET' });
+      if (!Array.isArray(list)) return [];
+      return list.map(normalizeTodo).filter(Boolean);
+    },
+
+    saveTodo: async function (rawTodo) {
+      var todo = normalizeTodo(rawTodo);
+      if (!todo) throw new Error('Invalid to-do data.');
+      var saved = await this._request('/todos', {
+        method: 'POST',
+        body: JSON.stringify(todo)
+      });
+      return normalizeTodo(saved || todo);
+    },
+
+    deleteTodo: async function (todoId) {
+      await this._request('/todos/' + encodeURIComponent(todoId), { method: 'DELETE' });
+      return true;
+    },
+
+    clearCompletedTodos: async function () {
+      await this._request('/todos', { method: 'DELETE' });
+      return true;
+    },
+
     importAll: async function (payload) {
       return this._request('/import', {
         method: 'POST',
@@ -320,6 +406,18 @@
     },
     deleteEvent: function (eventId) {
       return activeAdapter.deleteEvent(eventId);
+    },
+    getAllTodos: function () {
+      return activeAdapter.getAllTodos();
+    },
+    saveTodo: function (todoData) {
+      return activeAdapter.saveTodo(todoData);
+    },
+    deleteTodo: function (todoId) {
+      return activeAdapter.deleteTodo(todoId);
+    },
+    clearCompletedTodos: function () {
+      return activeAdapter.clearCompletedTodos();
     },
     importAll: function (payload) {
       return activeAdapter.importAll(payload);

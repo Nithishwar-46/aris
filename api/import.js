@@ -17,6 +17,9 @@ module.exports = async function handler(req, res) {
     if (Array.isArray(payload.events)) {
       await setJson('aris_events', payload.events);
     }
+    if (Array.isArray(payload.todos)) {
+      await setJson('aris_todos', payload.todos);
+    }
     return res.status(200).json({ ok: true });
   } catch (err) {
     return res.status(500).json({ error: err.message });
