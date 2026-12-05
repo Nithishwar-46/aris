@@ -1227,15 +1227,7 @@ kbd {
   border-color: var(--border-strong);
 }
 
-/* Recent Activity Section */
-.recent-notes-section {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
+/* Section Header & Empty Row */
 .section-header-row {
   display: flex;
   align-items: center;
@@ -1250,74 +1242,10 @@ kbd {
   letter-spacing: 0.08em;
 }
 
-.section-count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.recent-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
 .recent-empty {
   font-size: 12px;
   color: var(--text-muted);
   padding: 8px 0;
-}
-
-.recent-item-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
-  text-align: left;
-  transition: border-color 0.14s var(--ease-out), background-color 0.14s var(--ease-out), transform 0.14s var(--ease-out);
-}
-
-.recent-item-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
-  transform: translateX(2px);
-}
-
-.recent-item-mark {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--border-strong);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.recent-item-body {
-  min-width: 0;
-  flex: 1;
-}
-
-.recent-item-date {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.recent-item-preview {
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* PAGE 2: SEPARATE REMINDERS PAGE (BIRTHDAYS, EXAMS & IMPORTANT DAYS) */

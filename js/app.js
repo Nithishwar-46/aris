@@ -103,9 +103,7 @@
     eventsListExam: document.getElementById('events-list-exam'),
     eventsCountExam: document.getElementById('events-count-exam'),
     eventsListImportant: document.getElementById('events-list-important'),
-    eventsCountImportant: document.getElementById('events-count-important'),
-    recentList: document.getElementById('recent-list'),
-    recentCount: document.getElementById('recent-count')
+    eventsCountImportant: document.getElementById('events-count-important')
   };
 
   function pad2(n) {
@@ -324,7 +322,6 @@
     }
     renderCalendar();
     renderStats();
-    renderRecentEntries();
   }
 
   function flushPendingSave() {
@@ -1047,68 +1044,6 @@
     }
   }
 
-  /* Recent Entries */
-  function renderRecentEntries() {
-    var keys = Object.keys(state.entries)
-      .filter(function (key) {
-        var e = state.entries[key];
-        var validCompleted = e && e.completed && !isFutureDate(key);
-        var hasNote = e && e.note && e.note.trim() !== '';
-        return validCompleted || hasNote;
-      })
-      .sort()
-      .reverse();
-
-    el.recentCount.textContent = String(keys.length);
-    el.recentList.innerHTML = '';
-
-    if (keys.length === 0) {
-      var emptyLi = document.createElement('li');
-      emptyLi.className = 'recent-empty';
-      emptyLi.textContent = 'No activity or notes recorded yet.';
-      el.recentList.appendChild(emptyLi);
-      return;
-    }
-
-    var fragment = document.createDocumentFragment();
-    keys.slice(0, 12).forEach(function (key) {
-      var entry = state.entries[key];
-      var isCompleted = entry.completed && !isFutureDate(key);
-      var li = document.createElement('li');
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'recent-item-btn';
-      btn.setAttribute('data-date', key);
-
-      var markBox = document.createElement('span');
-      markBox.className = 'recent-item-mark';
-      if (isCompleted) {
-        markBox.appendChild(createXSvg(12));
-      }
-
-      var body = document.createElement('div');
-      body.className = 'recent-item-body';
-
-      var dateSpan = document.createElement('div');
-      dateSpan.className = 'recent-item-date';
-      dateSpan.textContent = key;
-
-      var preview = document.createElement('div');
-      preview.className = 'recent-item-preview';
-      var trimmed = (entry.note || '').trim();
-      preview.textContent = trimmed ? trimmed : (isCompleted ? 'Marked complete (no note)' : '');
-
-      body.appendChild(dateSpan);
-      body.appendChild(preview);
-      btn.appendChild(markBox);
-      btn.appendChild(body);
-      li.appendChild(btn);
-      fragment.appendChild(li);
-    });
-
-    el.recentList.appendChild(fragment);
-  }
-
   /* Selection & Actions */
   function selectDate(dateKey, syncMonth) {
     if (dateKey === state.selectedDate && !syncMonth) return;
@@ -1156,7 +1091,6 @@
     }
     renderCalendar();
     renderStats();
-    renderRecentEntries();
 
     persistDay(dateKey, nextCompleted, note);
   }
@@ -1303,7 +1237,6 @@
       renderStats();
       renderDetailPanel(false);
       renderTodos();
-      renderRecentEntries();
       el.saveIndicator.textContent = 'IMPORTED';
       setSyncStatus(true);
     } catch (err) {
@@ -1461,13 +1394,6 @@
       }
     });
 
-    el.recentList.addEventListener('click', function (e) {
-      var btn = e.target.closest('.recent-item-btn');
-      if (!btn) return;
-      var dateKey = btn.getAttribute('data-date');
-      selectDate(dateKey, true);
-    });
-
     el.exportBtn.addEventListener('click', exportJsonBackup);
     el.importBtn.addEventListener('click', function () {
       el.importInput.click();
@@ -1540,7 +1466,6 @@
     renderStats();
     renderDetailPanel(false);
     renderTodos();
-    renderRecentEntries();
   }
 
   document.addEventListener('DOMContentLoaded', init);
