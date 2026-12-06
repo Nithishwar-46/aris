@@ -1628,6 +1628,7 @@
   function openAiPanel() {
     state.aiOpen = true;
     el.aiPanel.hidden = false;
+    document.body.classList.add('ai-chat-open');
     el.aiFab.setAttribute('aria-expanded', 'true');
     el.aiInput.focus();
     el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
@@ -1636,6 +1637,7 @@
   function closeAiPanel() {
     state.aiOpen = false;
     el.aiPanel.hidden = true;
+    document.body.classList.remove('ai-chat-open');
     el.aiFab.setAttribute('aria-expanded', 'false');
   }
 

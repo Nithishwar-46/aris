@@ -418,44 +418,46 @@
   </button>
 
   <section class="panel ai-panel" id="ai-panel" aria-label="ARIS AI Chat Assistant" hidden>
-    <div class="ai-panel-head">
-      <div class="ai-panel-title-wrap">
-        <span class="ai-dot" aria-hidden="true"></span>
-        <h3 class="ai-panel-title">ARIS AI</h3>
-        <span class="ai-provider-tag" id="ai-provider-tag">PLANNER</span>
-      </div>
-      <div class="ai-panel-actions">
-        <button type="button" class="btn-text" id="ai-clear-btn" title="Clear conversation">CLEAR</button>
-        <button type="button" class="btn-secondary ai-close-btn" id="ai-close-btn" aria-label="Close AI chat" title="Close">✕</button>
-      </div>
-    </div>
-
-    <div class="ai-messages" id="ai-messages" role="log" aria-live="polite">
-      <div class="ai-msg is-bot">
-        <div class="ai-msg-bubble">
-          Tell me what you want to plan or assign — I can create To-Dos, schedule Birthdays or Exams, and check your upcoming days.
+    <div class="ai-panel-inner">
+      <div class="ai-panel-head">
+        <div class="ai-panel-title-wrap">
+          <span class="ai-dot" aria-hidden="true"></span>
+          <h3 class="ai-panel-title">ARIS AI</h3>
+          <span class="ai-provider-tag" id="ai-provider-tag">PLANNER</span>
+        </div>
+        <div class="ai-panel-actions">
+          <button type="button" class="btn-text" id="ai-clear-btn" title="Clear conversation">CLEAR</button>
+          <button type="button" class="btn-secondary ai-close-btn" id="ai-close-btn" aria-label="Close AI chat" title="Back to ARIS">← BACK</button>
         </div>
       </div>
-    </div>
 
-    <div class="ai-quick-prompts" id="ai-quick-prompts">
-      <button type="button" class="ai-quick-chip" data-ai-prompt="Plan my tomorrow based on my current tasks and upcoming events">Plan tomorrow</button>
-      <button type="button" class="ai-quick-chip" data-ai-prompt="What exams, birthdays, or tasks do I have coming up?">What's upcoming?</button>
-      <button type="button" class="ai-quick-chip" data-ai-prompt="Add a to-do for tomorrow: ">+ Add to-do</button>
-    </div>
+      <div class="ai-messages" id="ai-messages" role="log" aria-live="polite">
+        <div class="ai-msg is-bot">
+          <div class="ai-msg-bubble">
+            Tell me what you want to plan or assign — I can create To-Dos, schedule Birthdays or Exams, and check your upcoming days.
+          </div>
+        </div>
+      </div>
 
-    <form class="ai-form" id="ai-form">
-      <input
-        type="text"
-        id="ai-input"
-        class="field-input ai-input"
-        placeholder="Ask ARIS AI to plan or assign..."
-        maxlength="1000"
-        autocomplete="off"
-        required
-      />
-      <button type="submit" class="btn-primary ai-send-btn" id="ai-send-btn">SEND</button>
-    </form>
+      <div class="ai-quick-prompts" id="ai-quick-prompts">
+        <button type="button" class="ai-quick-chip" data-ai-prompt="Plan my tomorrow based on my current tasks and upcoming events">Plan tomorrow</button>
+        <button type="button" class="ai-quick-chip" data-ai-prompt="What exams, birthdays, or tasks do I have coming up?">What's upcoming?</button>
+        <button type="button" class="ai-quick-chip" data-ai-prompt="Add a to-do for tomorrow: ">+ Add to-do</button>
+      </div>
+
+      <form class="ai-form" id="ai-form">
+        <input
+          type="text"
+          id="ai-input"
+          class="field-input ai-input"
+          placeholder="Ask ARIS AI to plan or assign..."
+          maxlength="1000"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-primary ai-send-btn" id="ai-send-btn">SEND</button>
+      </form>
+    </div>
   </section>
 
   <script defer src="js/bg-lattice.js"></script>

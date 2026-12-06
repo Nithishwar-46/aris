@@ -1829,12 +1829,12 @@ input:focus-visible {
     height: 50px;
   }
 
-  .ai-panel {
-    right: 12px;
-    left: 12px;
-    bottom: 76px;
-    width: auto;
-    height: min(68vh, 470px);
+  .ai-panel-inner {
+    padding: 14px 12px 14px;
+  }
+
+  .ai-msg-bubble {
+    max-width: 90%;
   }
 }
 
@@ -1873,30 +1873,47 @@ input:focus-visible {
   transition: transform 0.24s var(--ease-out);
 }
 
-.ai-fab[aria-expanded="true"] .ai-fab-icon {
-  transform: rotate(45deg);
+.ai-fab[aria-expanded="true"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.82);
+}
+
+body.ai-chat-open {
+  overflow: hidden;
 }
 
 .ai-panel {
   position: fixed;
-  right: 22px;
-  bottom: 86px;
-  z-index: 41;
-  width: 368px;
-  max-width: calc(100vw - 24px);
-  height: 480px;
-  max-height: calc(100vh - 108px);
-  padding: 14px;
-  border: 1px solid var(--border-strong);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
-  animation: detailFadeSlide 0.22s var(--ease-out);
+  inset: 0;
+  z-index: 45;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: none;
+  background: var(--panel-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: none;
+  animation: pageEnter 0.24s var(--ease-out);
 }
 
 .ai-panel[hidden] {
   display: none;
+}
+
+.ai-panel-inner {
+  max-width: 840px;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .ai-panel-head {
@@ -1946,7 +1963,7 @@ input:focus-visible {
 }
 
 .ai-close-btn {
-  padding: 4px 8px;
+  padding: 6px 12px;
 }
 
 .ai-messages {
@@ -1955,14 +1972,14 @@ input:focus-visible {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-right: 2px;
+  gap: 12px;
+  padding: 6px 4px;
 }
 
 .ai-msg {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   animation: detailFadeSlide 0.18s var(--ease-out);
 }
 
@@ -1975,13 +1992,13 @@ input:focus-visible {
 }
 
 .ai-msg-bubble {
-  max-width: 88%;
-  padding: 9px 11px;
+  max-width: 78%;
+  padding: 11px 14px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
   color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -2051,10 +2068,10 @@ input:focus-visible {
 }
 
 .ai-input {
-  padding: 8px 10px;
-  font-size: 13px;
+  padding: 11px 12px;
+  font-size: 14px;
 }
 
 .ai-send-btn {
-  padding: 8px 14px;
+  padding: 11px 18px;
 }
