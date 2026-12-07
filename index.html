@@ -402,15 +402,26 @@
     </section>
   </div>
 
-  <!-- Floating Bottom-Right Circular AI Chat Trigger & Assistant Panel -->
+  <!-- Floating Draggable AI Button + Pop-Up Speech Bubble -->
+  <div class="ai-bubble" id="ai-bubble" role="status" aria-live="polite" hidden>
+    <div class="ai-bubble-head">
+      <span class="ai-bubble-tag" id="ai-bubble-tag">ARIS YELLS</span>
+      <button type="button" class="ai-bubble-close" id="ai-bubble-close" aria-label="Dismiss reminder" title="Dismiss">✕</button>
+    </div>
+    <button type="button" class="ai-bubble-body" id="ai-bubble-body" title="Tap to open ARIS AI">
+      <span class="ai-bubble-alert" id="ai-bubble-alert"></span>
+      <span class="ai-bubble-quote" id="ai-bubble-quote"></span>
+    </button>
+  </div>
+
   <button
     type="button"
     class="ai-fab"
     id="ai-fab"
-    aria-label="Open ARIS AI Assistant"
+    aria-label="Open ARIS AI Assistant (drag to move)"
     aria-expanded="false"
     aria-controls="ai-panel"
-    title="ARIS AI Assistant"
+    title="ARIS AI (drag anywhere)"
   >
     <svg class="ai-fab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
       <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"></path>
@@ -434,7 +445,7 @@
       <div class="ai-messages" id="ai-messages" role="log" aria-live="polite">
         <div class="ai-msg is-bot">
           <div class="ai-msg-bubble">
-            Tell me what you want to plan or assign — I can create To-Dos, schedule Birthdays or Exams, and check your upcoming days.
+            WHAT ARE YOU WAITING FOR?! Drop your tasks, exams, or tomorrow's plan right here and I'll lock them in. NO EXCUSES!
           </div>
         </div>
       </div>

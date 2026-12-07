@@ -112,6 +112,12 @@
     eventsCountExam: document.getElementById('events-count-exam'),
     eventsCountImportant: document.getElementById('events-count-important'),
     aiFab: document.getElementById('ai-fab'),
+    aiBubble: document.getElementById('ai-bubble'),
+    aiBubbleTag: document.getElementById('ai-bubble-tag'),
+    aiBubbleClose: document.getElementById('ai-bubble-close'),
+    aiBubbleBody: document.getElementById('ai-bubble-body'),
+    aiBubbleAlert: document.getElementById('ai-bubble-alert'),
+    aiBubbleQuote: document.getElementById('ai-bubble-quote'),
     aiPanel: document.getElementById('ai-panel'),
     aiProviderTag: document.getElementById('ai-provider-tag'),
     aiClearBtn: document.getElementById('ai-clear-btn'),
@@ -1596,9 +1602,93 @@
 
     global.addEventListener('beforeunload', flushPendingSave);
 
-    /* Floating AI Chatbot Bindings */
+    /* Floating Draggable AI Chatbot + Pop-Up Bubble Bindings */
     if (el.aiFab && el.aiPanel) {
-      el.aiFab.addEventListener('click', toggleAiPanel);
+      var dragStartX = 0;
+      var dragStartY = 0;
+      var dragOrigLeft = 0;
+      var dragOrigTop = 0;
+      var isPointerDown = false;
+      var hasDragged = false;
+      var suppressNextFabClick = false;
+
+      el.aiFab.addEventListener('pointerdown', function (e) {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        var rect = el.aiFab.getBoundingClientRect();
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragOrigLeft = rect.left;
+        dragOrigTop = rect.top;
+        isPointerDown = true;
+        hasDragged = false;
+        try {
+          el.aiFab.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      });
+
+      el.aiFab.addEventListener('pointermove', function (e) {
+        if (!isPointerDown) return;
+        var dx = e.clientX - dragStartX;
+        var dy = e.clientY - dragStartY;
+        if (!hasDragged && Math.hypot(dx, dy) > 6) {
+          hasDragged = true;
+          el.aiFab.classList.add('is-dragging');
+        }
+        if (hasDragged) {
+          applyAiFabPosition(dragOrigLeft + dx, dragOrigTop + dy);
+          if (el.aiBubble && !el.aiBubble.hidden) {
+            positionAiBubble();
+          }
+        }
+      });
+
+      function endFabDrag(e) {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        el.aiFab.classList.remove('is-dragging');
+        try {
+          el.aiFab.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+        if (hasDragged) {
+          suppressNextFabClick = true;
+          var rect = el.aiFab.getBoundingClientRect();
+          saveAiFabPosition(rect.left, rect.top);
+        }
+      }
+
+      el.aiFab.addEventListener('pointerup', endFabDrag);
+      el.aiFab.addEventListener('pointercancel', endFabDrag);
+
+      el.aiFab.addEventListener('click', function () {
+        if (suppressNextFabClick) {
+          suppressNextFabClick = false;
+          return;
+        }
+        toggleAiPanel();
+      });
+
+      if (el.aiBubbleBody) {
+        el.aiBubbleBody.addEventListener('click', function () {
+          hideAiBubble();
+          openAiPanel();
+        });
+      }
+      if (el.aiBubbleClose) {
+        el.aiBubbleClose.addEventListener('click', function (e) {
+          e.stopPropagation();
+          hideAiBubble();
+        });
+      }
+
+      global.addEventListener('resize', function () {
+        if (el.aiFab.style.left && el.aiFab.style.top) {
+          applyAiFabPosition(parseFloat(el.aiFab.style.left), parseFloat(el.aiFab.style.top));
+        }
+        if (el.aiBubble && !el.aiBubble.hidden) {
+          positionAiBubble();
+        }
+      });
+
       el.aiCloseBtn.addEventListener('click', closeAiPanel);
       el.aiClearBtn.addEventListener('click', clearAiChat);
       el.aiForm.addEventListener('submit', handleAiSubmit);
@@ -1624,8 +1714,186 @@
     }
   }
 
+  /* Fiery Daily Quotes & Pop-Up Yell Bubble + Draggable FAB */
+  var DAILY_QUOTES = [
+    '"Nobody is coming to save your schedule. DO THE WORK."',
+    '"Stop negotiating with your excuses and finish what you started!"',
+    '"Discipline beats motivation every single morning. MOVE!"',
+    '"You don\'t get an X on the calendar by staring at it!"',
+    '"Comfort is a trap. Knock out the hardest task FIRST."',
+    '"One hour of locked-in focus beats six hours of fake busyness."',
+    '"Your future self is watching right now. Don\'t embarrass them!"',
+    '"Quit scrolling. Finish one real task before you breathe."',
+    '"Deadlines don\'t care how tired you feel. LOCK IN!"',
+    '"Small daily X marks build an unstoppable streak. EARN IT."',
+    '"If it\'s on your list, it means you promised yourself. DELIVER!"',
+    '"Less talking, more crossing off. ATTACK THE LIST."',
+    '"Every skipped day makes tomorrow twice as heavy. DO IT TODAY."',
+    '"Focus for 25 minutes straight — NO PHONE, NO MERCY!"',
+    '"Stop waiting for the mood. Action creates the mood!"',
+    '"You wanted results? Then pay the effort tax TODAY."',
+    '"Amateurs wait for inspiration. Pros show up and execute."',
+    '"Half-done doesn\'t count. Finish it cleanly!"',
+    '"Today\'s discipline is tomorrow\'s freedom. GET MOVING!"',
+    '"Don\'t break the chain. Put that X on the board!"',
+    '"Procrastination is just borrowing stress from tomorrow."',
+    '"Cut the noise. Pick ONE task and crush it in 15 minutes!"',
+    '"Tired? Good. Do it anyway and watch yourself get stronger."',
+    '"Stop planning forever — EXECUTE THE FIRST STEP NOW!"'
+  ];
+
+  var AI_FAB_POS_KEY = 'aris_ai_fab_pos';
+  var aiYellOffset = 0;
+
+  function getDailyQuote(dateKey, offset) {
+    var hash = 0;
+    for (var i = 0; i < dateKey.length; i++) {
+      hash = (hash * 31 + dateKey.charCodeAt(i)) % 100000;
+    }
+    var idx = (hash + (offset || 0)) % DAILY_QUOTES.length;
+    return DAILY_QUOTES[idx];
+  }
+
+  function clampAiFabPosition(left, top) {
+    var fabW = el.aiFab.offsetWidth || 54;
+    var fabH = el.aiFab.offsetHeight || 54;
+    var maxLeft = Math.max(10, (global.innerWidth || 360) - fabW - 10);
+    var maxTop = Math.max(10, (global.innerHeight || 640) - fabH - 10);
+    return {
+      left: Math.min(Math.max(10, left), maxLeft),
+      top: Math.min(Math.max(10, top), maxTop)
+    };
+  }
+
+  function applyAiFabPosition(left, top) {
+    var pos = clampAiFabPosition(left, top);
+    el.aiFab.style.left = Math.round(pos.left) + 'px';
+    el.aiFab.style.top = Math.round(pos.top) + 'px';
+    el.aiFab.style.right = 'auto';
+    el.aiFab.style.bottom = 'auto';
+  }
+
+  function saveAiFabPosition(left, top) {
+    try {
+      global.localStorage.setItem(AI_FAB_POS_KEY, JSON.stringify({
+        left: Math.round(left),
+        top: Math.round(top)
+      }));
+    } catch (e) {}
+  }
+
+  function restoreAiFabPosition() {
+    if (!el.aiFab) return;
+    try {
+      var raw = global.localStorage.getItem(AI_FAB_POS_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+        applyAiFabPosition(parsed.left, parsed.top);
+      }
+    } catch (e) {}
+  }
+
+  function positionAiBubble() {
+    if (!el.aiBubble || !el.aiFab) return;
+    var fabRect = el.aiFab.getBoundingClientRect();
+    var vw = global.innerWidth || 360;
+    var vh = global.innerHeight || 640;
+    var bubbleW = el.aiBubble.offsetWidth || 268;
+    var bubbleH = el.aiBubble.offsetHeight || 110;
+
+    var left;
+    if (fabRect.left + fabRect.width * 0.5 > vw * 0.5) {
+      left = fabRect.right - bubbleW;
+    } else {
+      left = fabRect.left;
+    }
+    left = Math.min(Math.max(10, left), Math.max(10, vw - bubbleW - 10));
+
+    var top = fabRect.top - bubbleH - 10;
+    if (top < 10) {
+      top = fabRect.bottom + 10;
+    }
+    top = Math.min(Math.max(10, top), Math.max(10, vh - bubbleH - 10));
+
+    el.aiBubble.style.left = Math.round(left) + 'px';
+    el.aiBubble.style.top = Math.round(top) + 'px';
+  }
+
+  function buildAiYell() {
+    state.todayKey = toDateKey(new Date());
+    var tomorrowKey = addDays(state.todayKey, 1);
+
+    var overdue = [];
+    var dueToday = [];
+    var dueTomorrow = [];
+    var openGeneral = [];
+
+    state.todos.forEach(function (t) {
+      if (t.done) return;
+      if (t.dueDate) {
+        if (t.dueDate < state.todayKey) overdue.push(t);
+        else if (t.dueDate === state.todayKey) dueToday.push(t);
+        else if (t.dueDate === tomorrowKey) dueTomorrow.push(t);
+        else openGeneral.push(t);
+      } else {
+        openGeneral.push(t);
+      }
+    });
+
+    var soonExams = state.events
+      .filter(function (ev) {
+        return ev.category === 'EXAM' && diffDays(state.todayKey, ev.date) >= 0 && diffDays(state.todayKey, ev.date) <= 7;
+      })
+      .sort(function (a, b) {
+        return a.date < b.date ? -1 : 1;
+      });
+
+    var todayDone = Boolean(getEntry(state.todayKey).completed);
+
+    if (overdue.length > 0) {
+      return overdue.length + ' OVERDUE TASK' + (overdue.length > 1 ? 'S' : '') + ' STILL SITTING THERE! DO "' + overdue[0].text + '" RIGHT NOW!';
+    }
+    if (soonExams.length > 0) {
+      var dLeft = diffDays(state.todayKey, soonExams[0].date);
+      return (dLeft === 0 ? 'EXAM IS TODAY: ' : 'EXAM IN ' + dLeft + 'D: ') + soonExams[0].title.toUpperCase() + '! PUT THE EXCUSES AWAY AND STUDY!';
+    }
+    if (dueToday.length > 0) {
+      return dueToday.length + ' TASK' + (dueToday.length > 1 ? 'S' : '') + ' DUE TODAY! MOVE — START WITH "' + dueToday[0].text + '"!';
+    }
+    if (!todayDone) {
+      return 'TODAY ISN\'T MARKED [X] YET! GET TO WORK AND EARN YOUR X!';
+    }
+    if (dueTomorrow.length > 0) {
+      return dueTomorrow.length + ' TASK' + (dueTomorrow.length > 1 ? 'S' : '') + ' LINED UP FOR TOMORROW: "' + dueTomorrow[0].text + '". PREPARE NOW!';
+    }
+    if (openGeneral.length > 0) {
+      return openGeneral.length + ' OPEN TO-DO' + (openGeneral.length > 1 ? 'S' : '') + ' WAITING! KNOCK OUT "' + openGeneral[0].text + '"!';
+    }
+    return 'ALL CLEAR?! DON\'T GET LAZY — TAP HERE AND PLAN TOMORROW!';
+  }
+
+  function showAiBubble(rotateQuote) {
+    if (!el.aiBubble || state.aiOpen) return;
+    if (rotateQuote) {
+      aiYellOffset += 1;
+    }
+    state.todayKey = toDateKey(new Date());
+    el.aiBubbleAlert.textContent = buildAiYell();
+    el.aiBubbleQuote.textContent = getDailyQuote(state.todayKey, aiYellOffset);
+    el.aiBubble.hidden = false;
+    triggerAnimClass(el.aiBubble, 'is-pop');
+    positionAiBubble();
+  }
+
+  function hideAiBubble() {
+    if (!el.aiBubble) return;
+    el.aiBubble.hidden = true;
+  }
+
   /* AI Chatbot Functions */
   function openAiPanel() {
+    hideAiBubble();
     state.aiOpen = true;
     el.aiPanel.hidden = false;
     document.body.classList.add('ai-chat-open');
@@ -1680,7 +1948,7 @@
     el.aiMessages.innerHTML = '';
     appendAiMessage(
       'bot',
-      'Tell me what you want to plan or assign — I can create To-Dos, schedule Birthdays or Exams, and check your upcoming days.'
+      'WHAT ARE YOU WAITING FOR?! Drop your tasks, exams, or tomorrow\'s plan right here and I\'ll lock them in. NO EXCUSES!'
     );
   }
 
@@ -1701,6 +1969,17 @@
     renderStats();
     renderDetailPanel(false);
     renderTodos();
+    restoreAiFabPosition();
+
+    global.setTimeout(function () {
+      showAiBubble(false);
+    }, 1000);
+
+    global.setInterval(function () {
+      if (!document.hidden && !state.aiOpen) {
+        showAiBubble(true);
+      }
+    }, 150000);
   }
 
   async function sendAiPrompt(message) {
@@ -1799,6 +2078,17 @@
     renderStats();
     renderDetailPanel(false);
     renderTodos();
+    restoreAiFabPosition();
+
+    global.setTimeout(function () {
+      showAiBubble(false);
+    }, 1000);
+
+    global.setInterval(function () {
+      if (!document.hidden && !state.aiOpen) {
+        showAiBubble(true);
+      }
+    }, 150000);
   }
 
   document.addEventListener('DOMContentLoaded', init);

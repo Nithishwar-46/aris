@@ -1838,7 +1838,95 @@ input:focus-visible {
   }
 }
 
-/* Floating Bottom-Right Circular AI Chatbot */
+/* Floating Draggable Circular AI Chatbot & Pop-Up Yell Bubble */
+@keyframes bubblePop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  70% {
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ai-bubble {
+  position: fixed;
+  z-index: 42;
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-active);
+  color: var(--text-inverse);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  animation: bubblePop 0.26s var(--ease-out);
+  overflow: hidden;
+}
+
+.ai-bubble[hidden] {
+  display: none;
+}
+
+.ai-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px 4px 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.ai-bubble-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+
+.ai-bubble-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px;
+  opacity: 0.75;
+}
+
+.ai-bubble-close:hover {
+  opacity: 1;
+}
+
+.ai-bubble-body {
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-bubble-alert {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+}
+
+.ai-bubble-quote {
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.8;
+  font-style: italic;
+}
+
 .ai-fab {
   position: fixed;
   right: 22px;
@@ -1854,7 +1942,16 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.16s var(--ease-out);
+}
+
+.ai-fab.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.07);
+  transition: none !important;
 }
 
 [data-theme="dark"] .ai-fab {
